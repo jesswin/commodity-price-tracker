@@ -70,10 +70,10 @@ export function CropGrid({ rows, base, categories }: {
         <div className="relative min-w-0 basis-full sm:max-w-sm sm:flex-1 sm:basis-auto">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={m.commoditiesPage.find}
-            aria-label={m.commoditiesPage.find} className="h-11 rounded-full bg-card pl-10 text-base shadow-sm" />
+            aria-label={m.commoditiesPage.find} className="h-10 rounded-lg bg-card pl-10" />
         </div>
         <Select items={Object.fromEntries(SORTS.map((s) => [s, label(s)]))} value={sort} onValueChange={(v) => v && setSort(v as Sort)}>
-          <SelectTrigger aria-label={m.list.sort} className="h-9 w-auto min-w-0 rounded-full bg-card font-semibold"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={m.list.sort} className="h-9 w-auto min-w-0 rounded-lg bg-card"><SelectValue /></SelectTrigger>
           <SelectContent>{SORTS.map((s) => <SelectItem key={s} value={s}>{label(s)}</SelectItem>)}</SelectContent>
         </Select>
         <div className="ml-auto"><UnitToggle /></div>
@@ -87,19 +87,19 @@ export function CropGrid({ rows, base, categories }: {
               <Link href={`${base}/${r.slug}`} prefetch={false}
                 className={cn(
                   "group flex h-full items-center gap-3 rounded-2xl border bg-card p-2.5 pr-4 transition-all",
-                  "hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 active:scale-[0.99]",
+                  "hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-sm",
                   !r.markets && "opacity-60",
                 )}>
                 <ProduceTile slug={r.slug} category={r.category} className="size-14" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-bold">{r.name}</p>
+                  <p className="truncate font-semibold">{r.name}</p>
                   <p className="truncate text-xs text-muted-foreground">
                     {r.markets ? t.p(m.common.marketsCount, r.markets) : "—"}
                   </p>
                 </div>
                 {r.avg !== null && (
                   <div className="shrink-0 text-right leading-tight">
-                    <Price value={r.avg} className="block font-display text-lg font-bold" />
+                    <Price value={r.avg} className="block font-display text-lg font-semibold tabular-nums" />
                     <span className="text-[11px] text-muted-foreground">/{m.units[unit].short}</span>
                   </div>
                 )}
@@ -114,7 +114,7 @@ export function CropGrid({ rows, base, categories }: {
       )}
       {!all && !filtering && sorted.length > FIRST && (
         <div className="flex justify-center">
-          <Button variant="outline" className="h-10 rounded-full px-6 font-semibold" onClick={() => setAll(true)}>
+          <Button variant="outline" className="h-10 px-6" onClick={() => setAll(true)}>
             {t.f(m.home.showAll, { count: sorted.length })}
           </Button>
         </div>

@@ -58,7 +58,7 @@ async function MarketPrices({ params, searchParams }: Props) {
         />
       </div>
       <section aria-labelledby="today" className="space-y-3">
-        <h2 id="today" className="font-display text-2xl font-bold tracking-tight">{p.today}</h2>
+        <h2 id="today" className="font-display text-xl font-semibold tracking-tight">{p.today}</h2>
         <PriceTable rows={rows} total={prices.total} query={query} hide={["state", "district", "market"]} scope={{ state, district, market }}
           emptyMessage={p.empty} />
       </section>

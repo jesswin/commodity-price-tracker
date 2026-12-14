@@ -65,19 +65,19 @@ async function MarketCommodity({ params, searchParams }: Props) {
       </div>
       <SummaryCard title={t.f(p.summary, v)} summary={summary} />
       <section aria-labelledby="varieties" className="space-y-3">
-        <h2 id="varieties" className="font-display text-2xl font-bold tracking-tight">{p.byVariety}</h2>
+        <h2 id="varieties" className="font-display text-xl font-semibold tracking-tight">{p.byVariety}</h2>
         <PriceTable rows={t.rows(prices.rows)} total={prices.total} query={query} hide={["state", "district", "market", "commodity"]} scope={{ state, district, market, commodity }}
           emptyMessage={m.marketPage.empty} />
       </section>
       <section aria-labelledby="history" className="space-y-3">
-        <h2 id="history" className="font-display text-2xl font-bold tracking-tight">{p.history}</h2>
+        <h2 id="history" className="font-display text-xl font-semibold tracking-tight">{p.history}</h2>
         {history.length > 1 ? (
           <>
-            <div className="rounded-3xl border bg-card p-4 sm:p-5"><PriceTrendChart points={history} /></div>
+            <div className="rounded-2xl border bg-card p-4 sm:p-5"><PriceTrendChart points={history} /></div>
             <HistoryTable points={history} />
           </>
         ) : (
-          <p className="rounded-3xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+          <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
             {history[0] ? t.f(p.historySince, { date: t.date(history[0].date) }) : p.historyEmpty}
           </p>
         )}

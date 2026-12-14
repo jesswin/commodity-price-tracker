@@ -92,7 +92,7 @@ export function CommandMenu() {
         variant="outline"
         onClick={() => setOpen(true)}
         aria-label={m.header.search}
-        className="h-10 w-10 justify-center gap-2 rounded-full bg-card px-0 text-muted-foreground sm:w-64 sm:justify-start sm:px-4"
+        className="h-10 w-10 justify-center gap-2 rounded-lg bg-card px-0 text-muted-foreground sm:w-64 sm:justify-start sm:px-4"
       >
         <Search className="size-4" />
         <span className="hidden truncate sm:inline">{m.header.search}</span>

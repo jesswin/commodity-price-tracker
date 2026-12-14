@@ -14,11 +14,11 @@ export function UnitToggle() {
       value={[unit]}
       onValueChange={(v: string[]) => v[0] && setUnit(v[0] as Unit)}
       aria-label={m.units.label}
-      className="gap-0.5 rounded-full bg-muted p-1"
+      className="gap-0.5 rounded-lg bg-muted p-0.5"
     >
       {UNIT_KEYS.map((u) => (
         <ToggleGroupItem key={u} value={u} aria-label={m.units[u].label}
-          className="h-7 rounded-full px-3 text-xs font-bold text-muted-foreground hover:bg-transparent aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm">
+          className="h-7 rounded-md px-2.5 text-xs font-medium text-muted-foreground hover:bg-transparent aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm">
           ₹/{m.units[u].short}
         </ToggleGroupItem>
       ))}

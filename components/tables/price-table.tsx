@@ -94,14 +94,14 @@ export function PriceTable({
         <div className="relative min-w-0 basis-full sm:max-w-xs sm:flex-1 sm:basis-auto">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={m.table.search}
-            aria-label={m.table.searchLabel} className="h-10 rounded-full bg-card pl-9 shadow-sm" />
+            aria-label={m.table.searchLabel} className="h-10 rounded-lg bg-card pl-9" />
         </div>
         <Select
           items={Object.fromEntries(options.map((k) => [k, m.list[k]]))}
           value={current}
           onValueChange={(v) => { if (v) nav({ ...SORTS[v as SortOption] }); }}
         >
-          <SelectTrigger aria-label={m.list.sort} className="h-9 w-auto min-w-0 rounded-full bg-card font-semibold">
+          <SelectTrigger aria-label={m.list.sort} className="h-9 w-auto min-w-0 rounded-lg bg-card">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -117,7 +117,7 @@ export function PriceTable({
         </div>
       </div>
 
-      <ul className={cn("divide-y overflow-hidden rounded-3xl border bg-card", pending && "opacity-60 transition-opacity")} aria-busy={pending}>
+      <ul className={cn("divide-y overflow-hidden rounded-2xl border bg-card", pending && "opacity-60 transition-opacity")} aria-busy={pending}>
         {rows.length ? rows.map((r) => {
           const title = sameCommodity ? r.variety : r.commodity;
           const detail = sameCommodity
@@ -131,7 +131,7 @@ export function PriceTable({
               <div className="min-w-0 flex-1 md:grid md:grid-cols-2 md:items-center md:gap-4">
                 <div className="min-w-0">
                   <Link href={rowHref(r)} prefetch={false}
-                    className="block truncate font-bold after:absolute after:inset-0 group-hover:text-primary">
+                    className="block truncate font-semibold after:absolute after:inset-0 group-hover:underline underline-offset-4">
                     {title}
                   </Link>
                   {detail && <p className="truncate text-xs text-muted-foreground">{detail}</p>}
@@ -139,7 +139,7 @@ export function PriceTable({
                 {place && <p className="truncate text-xs text-muted-foreground md:text-sm">{place}</p>}
               </div>
               <div className="shrink-0 text-right">
-                <Price value={r.modal} className="block font-display text-lg leading-tight font-bold" />
+                <Price value={r.modal} className="block font-display text-lg leading-tight font-semibold" />
                 <p className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                   <Price value={r.min} /> – <Price value={r.max} />
                 </p>

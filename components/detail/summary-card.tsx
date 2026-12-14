@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 function Stat({ label, perQuintal, className, m }: { label: string; perQuintal: number | null; className: string; m: Messages }) {
   return (
     <div className={cn("min-w-0 rounded-2xl px-3 py-3 sm:px-4 sm:py-4", className)}>
-      <p className="text-xs font-bold tracking-wide uppercase opacity-75">{label}</p>
+      <p className="text-[11px] font-medium tracking-wider uppercase opacity-70">{label}</p>
       {perQuintal === null ? (
         <p className="font-display text-2xl font-bold">—</p>
       ) : (
@@ -28,9 +28,9 @@ export async function SummaryCard({ title, summary }: { title: string; summary: 
   const t = await getI18n();
   const { m } = t;
   return (
-    <section className="space-y-3 rounded-3xl border bg-card p-4 sm:p-5">
+    <section className="space-y-3 rounded-2xl border bg-card p-4 sm:p-5">
       <div>
-        <h2 className="font-display text-xl font-bold tracking-tight">{title}</h2>
+        <h2 className="font-display text-lg font-semibold tracking-tight">{title}</h2>
         <p className="text-sm text-muted-foreground">
           {summary.date
             ? t.f(m.summary.meta, { date: t.date(summary.date), markets: t.p(m.common.marketsCount, summary.markets), prices: t.p(m.common.pricesCount, summary.rows) })
@@ -39,9 +39,9 @@ export async function SummaryCard({ title, summary }: { title: string; summary: 
         </p>
       </div>
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <Stat m={m} label={m.common.min} perQuintal={summary.minPrice} className="bg-sky-100 text-sky-950 dark:bg-sky-300/15 dark:text-sky-100" />
-        <Stat m={m} label={m.common.avgModal} perQuintal={summary.avgModal} className="bg-primary text-primary-foreground shadow-lg shadow-primary/20" />
-        <Stat m={m} label={m.common.max} perQuintal={summary.maxPrice} className="bg-rose-100 text-rose-950 dark:bg-rose-300/15 dark:text-rose-100" />
+        <Stat m={m} label={m.common.min} perQuintal={summary.minPrice} className="bg-muted" />
+        <Stat m={m} label={m.common.avgModal} perQuintal={summary.avgModal} className="bg-primary text-primary-foreground" />
+        <Stat m={m} label={m.common.max} perQuintal={summary.maxPrice} className="bg-muted" />
       </div>
     </section>
   );

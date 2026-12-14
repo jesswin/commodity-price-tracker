@@ -37,7 +37,7 @@ export default async function Page() {
         <Breadcrumbs items={[{ name: m.nav.markets }]} />
         <PageHeader emoji="honey-pot" title={m.nav.markets} description={m.marketsPage.description} />
       </div>
-      <Suspense fallback={<Skeleton className="h-96 rounded-3xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
         <MarketList />
       </Suspense>
     </div>

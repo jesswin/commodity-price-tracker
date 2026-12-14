@@ -53,25 +53,25 @@ async function CommodityPrices({ params, searchParams }: Props) {
       </div>
       <SummaryCard title={t.f(p.summary, v)} summary={summary} />
       <section aria-labelledby="by-state" className="space-y-3">
-        <h2 id="by-state" className="font-display text-2xl font-bold tracking-tight">{p.byState}</h2>
+        <h2 id="by-state" className="font-display text-xl font-semibold tracking-tight">{p.byState}</h2>
         {states.length > 1 ? (
           // The chart's rows link to each state, so it doubles as the list.
-          <div className="rounded-3xl border bg-card p-4 sm:p-5"><StateComparisonChart states={localStates} commoditySlug={c.slug} overall={summary.avgModal} /></div>
+          <div className="rounded-2xl border bg-card p-4 sm:p-5"><StateComparisonChart states={localStates} commoditySlug={c.slug} overall={summary.avgModal} /></div>
         ) : states.length ? (
           <GroupTable
             caption={t.f(p.caption, v)}
             rows={localStates.map((g) => ({ key: g.slug, href: `/prices/${g.slug}/${c.slug}`, name: g.name, markets: g.markets, avgModal: g.avgModal, minPrice: g.minPrice, maxPrice: g.maxPrice }))}
           />
         ) : (
-          <p className="rounded-3xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t.f(p.none, v)}</p>
+          <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t.f(p.none, v)}</p>
         )}
       </section>
       <section aria-labelledby="trend" className="space-y-3">
-        <h2 id="trend" className="font-display text-2xl font-bold tracking-tight">{p.trend}</h2>
-        <div className="rounded-3xl border bg-card p-4 sm:p-5"><PriceTrendChart points={history} /></div>
+        <h2 id="trend" className="font-display text-xl font-semibold tracking-tight">{p.trend}</h2>
+        <div className="rounded-2xl border bg-card p-4 sm:p-5"><PriceTrendChart points={history} /></div>
       </section>
       <section aria-labelledby="all" className="space-y-3">
-        <h2 id="all" className="font-display text-2xl font-bold tracking-tight">{p.allMarkets}</h2>
+        <h2 id="all" className="font-display text-xl font-semibold tracking-tight">{p.allMarkets}</h2>
         <PriceTable rows={t.rows(prices.rows)} total={prices.total} query={query} hide={["commodity"]} scope={{ commodity }}
           emptyMessage={t.f(p.none, v)} />
       </section>

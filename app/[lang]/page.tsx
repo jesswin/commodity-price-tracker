@@ -35,7 +35,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/[lang]">[
           : (
             <section aria-labelledby="crops-heading" className="space-y-3">
               <div>
-                <h2 id="crops-heading" className="font-display text-2xl font-bold tracking-tight">{m.home.crops}</h2>
+                <h2 id="crops-heading" className="font-display text-xl font-semibold tracking-tight">{m.home.crops}</h2>
                 <p className="text-sm text-muted-foreground">
                   {stateName ? t.f(m.home.cropsHintState, { state: stateName }) : m.home.cropsHint}
                 </p>
@@ -75,7 +75,7 @@ async function CommodityBreakdown({ query }: { query: PriceQuery }) {
     return (
       <section aria-labelledby="by-state" className="space-y-3">
         <div>
-          <h2 id="by-state" className="font-display text-2xl font-bold tracking-tight">{m.commodityPage.byState}</h2>
+          <h2 id="by-state" className="font-display text-xl font-semibold tracking-tight">{m.commodityPage.byState}</h2>
           <p className="text-sm text-muted-foreground">{m.home.byStateHint}</p>
         </div>
         <GroupTable rows={states.map((g) => ({ key: g.slug, href: `/prices/${g.slug}/${commodity}`, name: t.state(g.name),
@@ -86,7 +86,7 @@ async function CommodityBreakdown({ query }: { query: PriceQuery }) {
   const prices = await getPrices(query);
   return (
     <section aria-labelledby="prices-heading" className="space-y-3">
-      <h2 id="prices-heading" className="font-display text-2xl font-bold tracking-tight">{m.home.prices}</h2>
+      <h2 id="prices-heading" className="font-display text-xl font-semibold tracking-tight">{m.home.prices}</h2>
       <PriceTable rows={t.rows(prices.rows)} total={prices.total} query={query} hide={["state", "commodity"]} />
     </section>
   );

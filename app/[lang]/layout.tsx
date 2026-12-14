@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import {
-  Baloo_2, Baloo_Bhai_2, Baloo_Tammudu_2, Baloo_Thambi_2, Geist_Mono, Noto_Sans_Devanagari, Noto_Sans_Gujarati, Noto_Sans_Tamil,
-  Noto_Sans_Telugu, Nunito,
+  Bricolage_Grotesque, Geist, Geist_Mono, Noto_Sans_Devanagari, Noto_Sans_Gujarati, Noto_Sans_Tamil, Noto_Sans_Telugu,
 } from "next/font/google";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -14,29 +13,19 @@ import { getLocale } from "@/lib/i18n/server";
 import { SITE_URL } from "@/lib/site";
 import "../globals.css";
 
-// Body text: Nunito (rounded, friendly, very legible). Headings: Baloo, which has a sibling for each Indian script.
-// Indian-script body text falls back to Noto Sans via --font-indic. Only the reader's language's fonts are applied,
-// so only they download. (next/font needs literal options, so they're repeated.)
-const nunito = Nunito({ variable: "--font-body", subsets: ["latin"], display: "swap" });
+// Body: Geist. Headings: Bricolage Grotesque. Indian scripts fall back to Noto Sans (--font-indic) in both, so Latin
+// text and digits keep the Latin faces. Only the reader's script font is applied, so only it downloads.
+// (next/font needs literal options, so they're repeated.)
+const geist = Geist({ variable: "--font-body", subsets: ["latin"], display: "swap" });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-
-const balooLatin = Baloo_2({ variable: "--font-rounded", subsets: ["latin"], weight: ["600", "700", "800"], display: "swap" });
-const balooDeva = Baloo_2({ variable: "--font-rounded", subsets: ["devanagari"], weight: ["600", "700", "800"], display: "swap", preload: false });
-const balooGu = Baloo_Bhai_2({ variable: "--font-rounded", subsets: ["gujarati"], weight: ["600", "700", "800"], display: "swap", preload: false });
-const balooTa = Baloo_Thambi_2({ variable: "--font-rounded", subsets: ["tamil"], weight: ["600", "700", "800"], display: "swap", preload: false });
-const balooTe = Baloo_Tammudu_2({ variable: "--font-rounded", subsets: ["telugu"], weight: ["600", "700", "800"], display: "swap", preload: false });
+const bricolage = Bricolage_Grotesque({ variable: "--font-heading-latin", subsets: ["latin"], display: "swap" });
 
 const devanagari = Noto_Sans_Devanagari({ variable: "--font-indic", preload: false, display: "swap", subsets: ["devanagari"] });
 const gujarati = Noto_Sans_Gujarati({ variable: "--font-indic", preload: false, display: "swap", subsets: ["gujarati"] });
 const tamil = Noto_Sans_Tamil({ variable: "--font-indic", preload: false, display: "swap", subsets: ["tamil"] });
 const telugu = Noto_Sans_Telugu({ variable: "--font-indic", preload: false, display: "swap", subsets: ["telugu"] });
 const SCRIPT_FONT: Record<Locale, string> = {
-  en: balooLatin.variable,
-  hi: `${devanagari.variable} ${balooDeva.variable}`,
-  mr: `${devanagari.variable} ${balooDeva.variable}`,
-  gu: `${gujarati.variable} ${balooGu.variable}`,
-  ta: `${tamil.variable} ${balooTa.variable}`,
-  te: `${telugu.variable} ${balooTe.variable}`,
+  en: "", hi: devanagari.variable, mr: devanagari.variable, gu: gujarati.variable, ta: tamil.variable, te: telugu.variable,
 };
 
 /** One prerendered tree per language. proxy.ts picks the tree from the reader's cookie; URLs stay the same. */
@@ -61,7 +50,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
     <html
       lang={locale}
       suppressHydrationWarning
-      className={`${nunito.variable} ${geistMono.variable} ${SCRIPT_FONT[locale]} h-full antialiased`}
+      className={`${geist.variable} ${bricolage.variable} ${geistMono.variable} ${SCRIPT_FONT[locale]} h-full antialiased`}
     >
       <body className="min-h-full">
         <I18nProvider locale={locale} messages={MESSAGES[locale]}>

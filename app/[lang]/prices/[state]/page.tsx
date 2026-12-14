@@ -53,7 +53,7 @@ async function StatePrices({ params, searchParams }: Props) {
         />
       </div>
       <section aria-labelledby="by-commodity" className="space-y-3">
-        <h2 id="by-commodity" className="font-display text-2xl font-bold tracking-tight">{m.statePage.byCommodity}</h2>
+        <h2 id="by-commodity" className="font-display text-xl font-semibold tracking-tight">{m.statePage.byCommodity}</h2>
         {groups.length ? (
           <CropGrid base={`/prices/${s.slug}`}
             categories={CATEGORIES.filter((c) => groups.some((g) => g.category === c)).map((c) => ({ slug: c, name: t.category(c) }))}
@@ -62,7 +62,7 @@ async function StatePrices({ params, searchParams }: Props) {
               return { slug: g.slug, name: n, alt: n !== g.name ? g.name : undefined, category: g.category, markets: g.markets, avg: g.avgModal };
             })} />
         ) : (
-          <p className="rounded-3xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t.f(m.statePage.noData, { state: name })}</p>
+          <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t.f(m.statePage.noData, { state: name })}</p>
         )}
       </section>
       <FaqSection items={placeFaq(t, name, summary)} />

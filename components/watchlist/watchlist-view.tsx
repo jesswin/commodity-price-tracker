@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { X } from "lucide-react";
+import { Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProduceTile } from "@/components/price/produce-image";
@@ -43,15 +43,11 @@ export function WatchlistView() {
 
   if (!items.length) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-[2rem] border border-dashed bg-gradient-to-b from-marigold/15 to-transparent px-6 py-14 text-center">
-        <div aria-hidden className="flex -space-x-3">
-          {["tomato", "onion", "potato"].map((pic, i) => (
-            <ProduceTile key={pic} slug={pic} className={`size-16 rounded-full ring-4 ring-background ${i === 1 ? "-translate-y-2" : ""}`} />
-          ))}
-        </div>
-        <p className="font-display text-2xl font-bold">{m.watchlist.emptyTitle}</p>
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed px-6 py-14 text-center">
+        <span className="flex size-12 items-center justify-center rounded-xl bg-muted"><Star className="size-5 text-muted-foreground" aria-hidden /></span>
+        <p className="font-display text-xl font-semibold">{m.watchlist.emptyTitle}</p>
         <p className="max-w-sm text-sm text-muted-foreground">{m.watchlist.emptyBody}</p>
-        <Button className="mt-1 h-11 rounded-full px-6 font-bold" render={<Link href="/" />} nativeButton={false}>{m.watchlist.browse}</Button>
+        <Button className="mt-1 h-10 px-5" render={<Link href="/" />} nativeButton={false}>{m.watchlist.browse}</Button>
       </div>
     );
   }
@@ -59,7 +55,7 @@ export function WatchlistView() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-muted-foreground">{t.p(m.watchlist.count, items.length)}</p>
+        <p className="text-sm text-muted-foreground">{t.p(m.watchlist.count, items.length)}</p>
         <UnitToggle />
       </div>
       {error && <p className="rounded-2xl border border-destructive/40 px-4 py-3 text-sm text-destructive">{m.watchlist.loadError}</p>}
@@ -69,11 +65,11 @@ export function WatchlistView() {
           const href = `/market/${i.state}/${i.district}/${i.market}/${i.commodity}`;
           const name = p?.commodityName ?? i.commodityName;
           return (
-            <li key={watchId(i)} className="group relative flex flex-col gap-3 rounded-3xl border bg-card p-4 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/5">
+            <li key={watchId(i)} className="group relative flex flex-col gap-3 rounded-2xl border bg-card p-4 transition-all hover:shadow-sm">
               <div className="flex items-start gap-3">
                 <ProduceTile slug={i.commodity} className="size-14" />
                 <div className="min-w-0 flex-1">
-                  <Link href={href} prefetch={false} className="block truncate font-display text-lg font-bold after:absolute after:inset-0 group-hover:text-primary">
+                  <Link href={href} prefetch={false} className="block truncate font-display text-lg font-semibold after:absolute after:inset-0 group-hover:underline underline-offset-4">
                     {name}
                   </Link>
                   <p className="truncate text-sm">{p?.marketName ?? i.marketName}</p>
@@ -87,9 +83,9 @@ export function WatchlistView() {
               {prices === null ? (
                 <Skeleton className="h-12 rounded-2xl" />
               ) : p ? (
-                <div className="flex items-end justify-between gap-2 rounded-2xl bg-muted/60 px-3 py-2">
+                <div className="flex items-end justify-between gap-2 rounded-xl bg-muted px-3 py-2">
                   <div>
-                    <Price value={p.modal} className="block font-display text-2xl leading-none font-bold" />
+                    <Price value={p.modal} className="block font-display text-2xl leading-none font-semibold" />
                     <p className="mt-1 text-xs text-muted-foreground"><Price value={p.min} /> – <Price value={p.max} /></p>
                   </div>
                   <div className="text-right text-xs">
@@ -98,7 +94,7 @@ export function WatchlistView() {
                   </div>
                 </div>
               ) : (
-                <p className="rounded-2xl bg-muted/60 px-3 py-3 text-sm text-muted-foreground">{m.watchlist.noData}</p>
+                <p className="rounded-xl bg-muted px-3 py-3 text-sm text-muted-foreground">{m.watchlist.noData}</p>
               )}
             </li>
           );

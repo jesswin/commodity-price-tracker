@@ -53,11 +53,11 @@ async function StateCommodity({ params, searchParams }: Props) {
       </div>
       <SummaryCard title={t.f(p.summary, v)} summary={summary} />
       <section aria-labelledby="trend" className="space-y-3">
-        <h2 id="trend" className="font-display text-2xl font-bold tracking-tight">{t.f(p.trend, v)}</h2>
-        <div className="rounded-3xl border bg-card p-4 sm:p-5"><PriceTrendChart points={history} /></div>
+        <h2 id="trend" className="font-display text-xl font-semibold tracking-tight">{t.f(p.trend, v)}</h2>
+        <div className="rounded-2xl border bg-card p-4 sm:p-5"><PriceTrendChart points={history} /></div>
       </section>
       <section aria-labelledby="markets" className="space-y-3">
-        <h2 id="markets" className="font-display text-2xl font-bold tracking-tight">{p.byMarket}</h2>
+        <h2 id="markets" className="font-display text-xl font-semibold tracking-tight">{p.byMarket}</h2>
         <PriceTable rows={t.rows(prices.rows)} total={prices.total} query={query} hide={["state", "commodity"]} scope={{ state, commodity }}
           emptyMessage={t.f(p.empty, v)} />
       </section>

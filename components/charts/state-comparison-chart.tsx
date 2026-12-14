@@ -104,7 +104,7 @@ export function StateComparisonChart({
                 aria-label={t.f(m.chart.stateAria, { state: s.name, avg: price(s.avgModal), min: price(s.minPrice), max: price(s.maxPrice), markets: t.p(m.common.marketsCount, s.markets) })}
               >
                 <span className="col-start-1 row-start-1 min-w-0 pl-1.5 leading-tight max-sm:flex max-sm:items-baseline max-sm:gap-2">
-                  <span className={cn("block truncate text-sm group-hover:text-primary", highlight === s.slug && "font-semibold")}>{s.name}</span>
+                  <span className={cn("block truncate text-sm group-hover:underline underline-offset-4", highlight === s.slug && "font-semibold")}>{s.name}</span>
                   <span className="block text-[11px] text-muted-foreground tabular-nums">
                     {t.p(m.common.marketsCount, s.markets)}
                   </span>

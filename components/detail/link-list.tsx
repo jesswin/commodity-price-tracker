@@ -8,19 +8,19 @@ export async function LinkList({ title, items, empty }: { title: string; items: 
   const { m } = await getI18n();
   return (
     <section className="space-y-2">
-      <h2 className="font-display text-xl font-bold tracking-tight">{title}</h2>
+      <h2 className="font-display text-lg font-semibold tracking-tight">{title}</h2>
       {items.length ? (
         <ul className="flex flex-wrap gap-2">
           {items.map((i) => (
             <li key={i.href} className="max-w-full">
               <Link href={i.href} prefetch={false}
-                className="inline-flex max-w-full items-center gap-2 rounded-full border bg-card py-1.5 pr-1.5 pl-4 text-sm font-semibold transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary">
+                className="inline-flex max-w-full items-center gap-2 rounded-lg border bg-card py-1.5 pr-1.5 pl-3 text-sm font-medium transition-colors hover:border-foreground/20 hover:text-primary">
                 <span className="min-w-0 truncate">
                   {i.label}
                   {i.sub && <span className="ml-1.5 text-xs font-normal text-muted-foreground">{i.sub}</span>}
                 </span>
                 {i.price !== undefined
-                  ? <span className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground tabular-nums">{formatPrice(i.price)}</span>
+                  ? <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">{formatPrice(i.price)}</span>
                   : <span className="pr-2.5" />}
               </Link>
             </li>

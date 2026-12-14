@@ -163,9 +163,9 @@ English, Hindi, Marathi, Gujarati, Tamil and Telugu, picked from the language me
 - Detail pages with summary (per kg and per quintal), history chart and table, related links,
   data-driven FAQ with FAQPage JSON-LD, breadcrumbs with BreadcrumbList JSON-LD, `sitemap.xml`, `robots.txt`.
 - Watchlist (localStorage), CSV export, ⌘K / Ctrl+K global search.
-- A friendly, non-corporate look: cream paper, violet and marigold (green is kept for “price went up”), rounded
-  Baloo headings (with a matching Baloo face for Devanagari, Gujarati, Tamil and Telugu) over Nunito body text,
-  category-coloured tiles behind every crop picture, a top bar on desktop and an app-style tab bar on phones.
+- A clean, grown-up look that isn't a corporate dashboard: warm off-white paper, near-black ink, one saffron
+  accent (green / red only for price moves), Bricolage Grotesque headings over Geist body text (Noto Sans for
+  Indian scripts), crop pictures on neutral tiles, a top bar on desktop and an app-style tab bar on phones.
 - States page: a card per state with its most traded crops; Markets page: find any mandi, browse by state.
 - Light / dark / system themes.
 - Indian number formatting (₹1,00,000), dates as “14 Dec 2026”, times in IST.

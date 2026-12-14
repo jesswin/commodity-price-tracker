@@ -24,8 +24,8 @@ function Pills({ pathname }: { pathname: string | null }) {
           <li key={item.href}>
             <Link href={item.href} aria-current={active ? "page" : undefined}
               className={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors",
-                active ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors",
+                active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
               )}>
               <item.icon className="size-4" aria-hidden />
               {m.nav[item.key]}
@@ -57,9 +57,9 @@ function Tabs({ pathname }: { pathname: string | null }) {
         return (
           <li key={item.href}>
             <Link href={item.href} aria-current={active ? "page" : undefined}
-              className={cn("flex h-full flex-col items-center gap-0.5 px-0.5 pt-2 pb-1.5 text-[11px] leading-tight font-semibold transition-colors",
-                active ? "text-primary" : "text-muted-foreground")}>
-              <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-primary/15")}>
+              className={cn("flex h-full flex-col items-center gap-0.5 px-0.5 pt-2 pb-1.5 text-[11px] leading-tight font-medium transition-colors",
+                active ? "text-foreground" : "text-muted-foreground")}>
+              <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-muted")}>
                 <item.icon className="size-5" aria-hidden />
               </span>
               <span className="line-clamp-2 max-w-full text-center break-words">{m.nav[item.key]}</span>

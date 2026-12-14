@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { produceImage, tint } from "@/lib/produce";
+import { TILE_BG, produceImage } from "@/lib/produce";
 import { cn } from "@/lib/utils";
 
 /** Commodity picture. Decorative: the name is always printed next to it. */
@@ -21,14 +21,14 @@ export function ProduceImage({ slug, category, size = 40, className, priority }:
   );
 }
 
-/** The picture on a soft, category-coloured tile. Size it with className (default size-12). */
+/** The picture on a quiet neutral tile. Size it with className (default size-12). */
 export function ProduceTile({ slug, category, className, priority }: {
   slug: string; category?: string; className?: string; priority?: boolean;
 }) {
   return (
-    <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-2xl", tint(category), className)}>
+    <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-xl", TILE_BG, className)}>
       <ProduceImage slug={slug} category={category} size={64} priority={priority}
-        className="size-[72%] drop-shadow-[0_2px_2px_rgb(0_0_0/0.12)] transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6" />
+        className="size-[70%]" />
     </span>
   );
 }

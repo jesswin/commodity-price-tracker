@@ -95,14 +95,5 @@ export function produceImage(slug: string, category?: string): string {
   return `/img/produce/${own ?? BY_CATEGORY[category ?? ""] ?? "seedling"}.png`;
 }
 
-/** Soft background per category, so lists read like a colourful market stall rather than a spreadsheet. */
-export const CATEGORY_TINT: Record<string, string> = {
-  Vegetables: "bg-lime-100 dark:bg-lime-300/15",
-  Fruits: "bg-rose-100 dark:bg-rose-300/15",
-  Cereals: "bg-amber-100 dark:bg-amber-300/15",
-  Pulses: "bg-orange-100 dark:bg-orange-300/15",
-  Oilseeds: "bg-yellow-100 dark:bg-yellow-300/15",
-  Spices: "bg-red-100 dark:bg-red-300/15",
-  Other: "bg-sky-100 dark:bg-sky-300/15",
-};
-export const tint = (category?: string) => CATEGORY_TINT[category ?? ""] ?? CATEGORY_TINT.Other;
+/** Picture tiles share one quiet neutral; colour is saved for prices. */
+export const TILE_BG = "bg-muted";

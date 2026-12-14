@@ -15,17 +15,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: m.statesPage.metaTitle, description: m.statesPage.metaDescription, alternates: { canonical: "/states" } };
 }
 
-// Card colours cycle through the market-stall palette; picked from the name so a state keeps its colour.
-const CARD_TINTS = [
-  "from-lime-100 to-lime-50 dark:from-lime-300/15 dark:to-transparent",
-  "from-amber-100 to-amber-50 dark:from-amber-300/15 dark:to-transparent",
-  "from-rose-100 to-rose-50 dark:from-rose-300/15 dark:to-transparent",
-  "from-sky-100 to-sky-50 dark:from-sky-300/15 dark:to-transparent",
-  "from-orange-100 to-orange-50 dark:from-orange-300/15 dark:to-transparent",
-  "from-violet-100 to-violet-50 dark:from-violet-300/15 dark:to-transparent",
-];
-const tintFor = (slug: string) => CARD_TINTS[[...slug].reduce((n, c) => n + c.charCodeAt(0), 0) % CARD_TINTS.length];
-
 async function StateGrid() {
   const [states, crops, t] = await Promise.all([getStatesIndex(), getStateTopCrops(8), getI18n()]);
   const { m } = t;
@@ -39,22 +28,22 @@ async function StateGrid() {
         {live.map((s) => (
           <li key={s.slug}>
             <Link href={`/prices/${s.slug}`} prefetch={false}
-              className={`group flex h-full flex-col gap-4 rounded-3xl border bg-gradient-to-br p-5 transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/5 ${tintFor(s.slug)}`}>
+              className="group flex h-full flex-col gap-4 rounded-2xl border bg-card p-5 transition-colors hover:border-foreground/20 hover:shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="truncate font-display text-2xl font-bold tracking-tight">{s.name}</h2>
+                  <h2 className="truncate font-display text-xl font-semibold tracking-tight">{s.name}</h2>
                   <p className="text-sm text-muted-foreground">
                     {t.f(m.statesPage.stats, { markets: t.p(m.common.marketsCount, s.markets), commodities: t.p(m.common.commoditiesCount, s.commodities) })}
                   </p>
                 </div>
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card/80 transition-transform group-hover:translate-x-1">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted transition-transform group-hover:translate-x-0.5">
                   <ArrowRight className="size-4" aria-hidden />
                 </span>
               </div>
-              <div className="mt-auto flex -space-x-3">
+              <div className="mt-auto flex gap-1.5">
                 {/* Different crops can share a picture (banana, banana - green); show each picture once. */}
                 {[...new Map((crops[s.slug] ?? []).map((c) => [produceImage(c.slug, c.category), c])).values()].slice(0, 4).map((c) => (
-                  <ProduceTile key={c.slug} slug={c.slug} category={c.category} className="size-12 rounded-full ring-4 ring-card/90" />
+                  <ProduceTile key={c.slug} slug={c.slug} category={c.category} className="size-10" />
                 ))}
               </div>
             </Link>
@@ -67,7 +56,7 @@ async function StateGrid() {
           <ul className="flex flex-wrap gap-2">
             {quiet.map((s) => (
               <li key={s.slug}>
-                <Link href={`/prices/${s.slug}`} prefetch={false} className="inline-flex h-9 items-center rounded-full border bg-card px-4 text-sm text-muted-foreground hover:text-foreground">
+                <Link href={`/prices/${s.slug}`} prefetch={false} className="inline-flex h-8 items-center rounded-lg border bg-card px-3 text-sm text-muted-foreground hover:text-foreground">
                   {s.name}
                 </Link>
               </li>
@@ -87,7 +76,7 @@ export default async function Page() {
         <Breadcrumbs items={[{ name: m.nav.states }]} />
         <PageHeader emoji="sheaf-of-rice" title={m.nav.states} description={m.statesPage.description} />
       </div>
-      <Suspense fallback={<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-40 rounded-3xl" />)}</div>}>
+      <Suspense fallback={<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-40 rounded-2xl" />)}</div>}>
         <StateGrid />
       </Suspense>
     </div>

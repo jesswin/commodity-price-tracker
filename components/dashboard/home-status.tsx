@@ -10,7 +10,7 @@ export async function HomeStatus() {
   if (!k.date) return null;
   return (
     <div className="flex flex-wrap gap-2">
-      <p className="inline-flex items-center gap-2 rounded-full bg-card/80 px-3 py-1.5 text-xs font-semibold shadow-sm backdrop-blur">
+      <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
         <span className="relative flex size-2" aria-hidden>
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-up opacity-60 motion-reduce:hidden" />
           <span className="relative inline-flex size-2 rounded-full bg-up" />
@@ -22,7 +22,7 @@ export async function HomeStatus() {
         })}
       </p>
       {k.lastRunStatus === "failed" && (
-        <p className="inline-flex items-center gap-1 rounded-full bg-card/80 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+        <p className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-300">
           <CircleAlert className="size-3.5" aria-hidden /> {m.kpi.failed}
         </p>
       )}
@@ -31,5 +31,5 @@ export async function HomeStatus() {
 }
 
 export function HomeStatusSkeleton() {
-  return <Skeleton className="h-7 w-72 max-w-full rounded-full" />;
+  return <Skeleton className="h-4 w-72 max-w-full" />;
 }

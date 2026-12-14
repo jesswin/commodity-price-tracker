@@ -20,20 +20,17 @@ function MarketCard({ m, showState }: { m: MarketItem; showState?: boolean }) {
   const t = useI18n();
   return (
     <Link href={href(m)} prefetch={false}
-      className={cn("group flex h-full items-center gap-3 rounded-2xl border bg-card p-3 transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5",
+      className={cn("group flex h-full items-center gap-3 rounded-2xl border bg-card p-3 transition-all hover:border-foreground/20 hover:shadow-sm",
         !m.crops && "opacity-60")}>
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-marigold/30 text-marigold-foreground transition-transform group-hover:-rotate-6 dark:text-marigold">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
         <Store className="size-5" aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-bold">{m.name}</span>
-        <span className="block truncate text-xs text-muted-foreground">{showState ? `${m.district}, ${m.state}` : m.district}</span>
-      </span>
-      {m.crops > 0 && (
-        <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-foreground tabular-nums">
-          {t.p(t.m.common.commoditiesCount, m.crops)}
+        <span className="block truncate font-semibold">{m.name}</span>
+        <span className="block truncate text-xs text-muted-foreground">
+          {[showState ? `${m.district}, ${m.state}` : m.district, m.crops > 0 && t.p(t.m.common.commoditiesCount, m.crops)].filter(Boolean).join(" · ")}
         </span>
-      )}
+      </span>
     </Link>
   );
 }
@@ -63,15 +60,15 @@ export function MarketsBrowser({ markets, states }: { markets: MarketItem[]; sta
     return { kind: "busiest" as const, items: [...markets].sort((a, b) => b.crops - a.crops).slice(0, 12) };
   }, [markets, state, query]);
 
-  const chip = (active: boolean) => cn("h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition-all",
-    active ? "bg-foreground text-background shadow-sm" : "border bg-card text-foreground/80 hover:-translate-y-0.5");
+  const chip = (active: boolean) => cn("h-8 shrink-0 rounded-full border px-3.5 text-sm font-medium transition-colors",
+    active ? "border-foreground bg-foreground text-background" : "bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground");
 
   return (
     <div className="space-y-5">
       <div className="relative sm:max-w-md">
         <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={m.marketsPage.find}
-          aria-label={m.marketsPage.find} className="h-11 rounded-full bg-card pl-10 text-base shadow-sm" />
+          aria-label={m.marketsPage.find} className="h-10 rounded-lg bg-card pl-10" />
       </div>
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label={m.common.state}>
         <button type="button" className={chip(!state)} aria-pressed={!state} onClick={() => setState(null)}>{m.filters.allStates}</button>
@@ -86,7 +83,7 @@ export function MarketsBrowser({ markets, states }: { markets: MarketItem[]; sta
       {view.kind === "busiest" && (
         <section aria-labelledby="busiest" className="space-y-3">
           <div>
-            <h2 id="busiest" className="font-display text-2xl font-bold tracking-tight">{m.marketsPage.busiest}</h2>
+            <h2 id="busiest" className="font-display text-xl font-semibold tracking-tight">{m.marketsPage.busiest}</h2>
             <p className="text-sm text-muted-foreground">{m.marketsPage.pickState}</p>
           </div>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
