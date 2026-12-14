@@ -3,6 +3,7 @@ import { TrendingDown, TrendingUp } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Change } from "@/components/price/change";
 import { Price } from "@/components/price/price";
+import { ProduceImage } from "@/components/price/produce-image";
 import { getI18n } from "@/lib/i18n/server";
 import { getMovers } from "@/lib/queries";
 import type { PriceFilters, PriceRow } from "@/lib/queries-types";
@@ -19,9 +20,11 @@ function MoverList({ title, rows, icon: Icon, empty, description }: { title: str
           <ol className="divide-y">
             {rows.map((r) => (
               <li key={r.id} className="flex items-center gap-3 py-2 text-sm">
+                <ProduceImage slug={r.commoditySlug} category={r.category} size={32} />
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/market/${r.stateSlug}/${r.districtSlug}/${r.marketSlug}/${r.commoditySlug}`}
+                    prefetch={false}
                     className="block truncate font-medium hover:text-primary hover:underline"
                   >
                     {r.commodity}
@@ -44,17 +47,10 @@ function MoverList({ title, rows, icon: Icon, empty, description }: { title: str
 }
 
 export async function Movers({ filters }: { filters: PriceFilters }) {
-  const [{ gainers, losers, date }, t] = await Promise.all([getMovers(filters), getI18n()]);
+  const [{ gainers, losers }, t] = await Promise.all([getMovers(filters), getI18n()]);
   const { m } = t;
-  const empty = t.f(m.movers.noEarlier, { date: date ? t.date(date) : m.movers.today });
-  if (!gainers.length && !losers.length) {
-    return (
-      <p className="flex items-center gap-2 rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
-        <TrendingUp className="size-4 shrink-0" aria-hidden />
-        {t.f(m.movers.combined, { message: empty })}
-      </p>
-    );
-  }
+  // No second day stored yet: say nothing rather than show an empty box.
+  if (!gainers.length && !losers.length) return null;
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <MoverList title={m.movers.gainers} description={m.movers.description} icon={TrendingUp} rows={t.rows(gainers)} empty={m.movers.noneRose} />

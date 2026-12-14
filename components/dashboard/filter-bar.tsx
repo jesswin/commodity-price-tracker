@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Check, ChevronsUpDown, X } from "lucide-react";
+import { Check, ChevronsUpDown, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -132,6 +132,10 @@ export function FilterBar({
     [options.commodities, query.category],
   );
   const active = [query.state, query.commodity, query.category, query.date && query.date !== latestDate].some(Boolean);
+  // State + crop cover most visits; the rest waits behind one button (and opens itself when one is in use).
+  const extraInUse = [query.district, query.market, query.category, query.date && query.date !== latestDate].some(Boolean);
+  const [more, setMore] = useState(extraInUse);
+  const showMore = more || extraInUse;
 
   return (
     <div
@@ -141,20 +145,30 @@ export function FilterBar({
       className={cn("grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center", pending && "opacity-70 transition-opacity")}
     >
       <FilterSelect label={m.common.state} allLabel={m.filters.allStates} value={query.state} options={options.states} onChange={set("state")} />
-      <FilterSelect label={m.common.district} allLabel={m.filters.allDistricts} value={query.district} options={districts}
-        onChange={set("district")} disabled={!query.state} />
-      <FilterSelect label={m.common.market} allLabel={m.filters.allMarkets} value={query.market} options={markets}
-        onChange={set("market")} disabled={!query.district} />
       <CommodityCombobox value={query.commodity} options={commodities} onChange={set("commodity")} />
-      <FilterSelect label={m.filters.category} allLabel={m.filters.allCategories} value={query.category}
-        options={CATEGORIES.map((c) => ({ slug: c, name: t.category(c) }))} onChange={set("category")} />
-      <FilterSelect label={m.common.date} allLabel={latestDate ? t.f(m.filters.latestOn, { date: t.date(latestDate) }) : m.filters.latest}
-        value={query.date && query.date !== latestDate ? query.date : undefined}
-        options={dates.filter((d) => d !== latestDate).map((d) => ({ slug: d, name: t.date(d) }))}
-        onChange={set("date")} />
+      {!extraInUse && (
+        <Button variant="ghost" size="sm" className="h-9 justify-start text-muted-foreground sm:justify-center"
+          aria-expanded={showMore} onClick={() => setMore(!showMore)}>
+          <SlidersHorizontal className="size-4" /> {showMore ? m.filters.fewer : m.filters.more}
+        </Button>
+      )}
+      {showMore && (
+        <>
+        <FilterSelect label={m.common.district} allLabel={m.filters.allDistricts} value={query.district} options={districts}
+          onChange={set("district")} disabled={!query.state} />
+        <FilterSelect label={m.common.market} allLabel={m.filters.allMarkets} value={query.market} options={markets}
+          onChange={set("market")} disabled={!query.district} />
+        <FilterSelect label={m.filters.category} allLabel={m.filters.allCategories} value={query.category}
+          options={CATEGORIES.map((c) => ({ slug: c, name: t.category(c) }))} onChange={set("category")} />
+        <FilterSelect label={m.common.date} allLabel={latestDate ? t.f(m.filters.latestOn, { date: t.date(latestDate) }) : m.filters.latest}
+          value={query.date && query.date !== latestDate ? query.date : undefined}
+          options={dates.filter((d) => d !== latestDate).map((d) => ({ slug: d, name: t.date(d) }))}
+          onChange={set("date")} />
+        </>
+      )}
       {active && (
         <Button variant="ghost" size="sm" className="h-9 justify-start sm:justify-center"
-          onClick={() => nav({ state: undefined, commodity: undefined, category: undefined, date: undefined, q: undefined })}>
+          onClick={() => { setMore(false); nav({ state: undefined, commodity: undefined, category: undefined, date: undefined, q: undefined }); }}>
           <X className="size-4" /> {m.filters.clear}
         </Button>
       )}

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PageHeader } from "@/components/layout/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CATEGORIES } from "@/lib/categories";
-import { getCommoditiesIndex } from "@/lib/queries";
+import { getCommoditiesIndex, getCommodityGroups } from "@/lib/queries";
+import { CommodityGrid, type GridItem } from "@/components/price/commodity-grid";
 import { getI18n } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,36 +14,19 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 async function CommodityList() {
-  const [index, t] = await Promise.all([getCommoditiesIndex(), getI18n()]);
+  const [index, groups, t] = await Promise.all([getCommoditiesIndex(), getCommodityGroups({}), getI18n()]);
+  const avg = new Map(groups.map((g) => [g.slug, g.avgModal]));
   const collator = new Intl.Collator(t.locale);
-  const all = index.map((c) => ({ ...c, name: t.commodity(c.name) })).sort((a, b) => collator.compare(a.name, b.name));
-  return (
-    <div className="space-y-8">
-      {CATEGORIES.map((cat) => {
-        const items = all.filter((c) => c.category === cat);
-        if (!items.length) return null;
-        return (
-          <section key={cat} aria-labelledby={`cat-${cat}`} className="space-y-2">
-            <h2 id={`cat-${cat}`} className="text-lg font-semibold tracking-tight">
-              {t.category(cat)} <span className="text-sm font-normal text-muted-foreground">({items.length})</span>
-            </h2>
-            <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {items.map((c) => (
-                <li key={c.slug}>
-                  <Link href={`/commodity/${c.slug}`} className="flex items-baseline justify-between gap-3 border-b py-2 text-sm hover:text-primary">
-                    <span className="truncate">{c.name}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                      {c.markets ? t.f(t.m.commoditiesPage.markets, { count: c.markets }) : "—"}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-    </div>
-  );
+  // Most-traded first, so the crops people look for are at the top; the rest follow A–Z.
+  const items: GridItem[] = index
+    .map((c) => {
+      const name = t.commodity(c.name);
+      return { slug: c.slug, name, alt: name !== c.name ? c.name : undefined, category: c.category,
+        categoryLabel: t.category(c.category), markets: c.markets, avg: avg.get(c.slug) ?? null };
+    })
+    .sort((a, b) => b.markets - a.markets || collator.compare(a.name, b.name));
+  const categories = CATEGORIES.filter((c) => items.some((i) => i.category === c)).map((c) => ({ slug: c, name: t.category(c) }));
+  return <CommodityGrid items={items} categories={categories} />;
 }
 
 export default async function Page() {

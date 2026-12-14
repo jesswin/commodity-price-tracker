@@ -16,6 +16,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Everything except API routes, Next internals and the metadata files. Paths with a dot are included on purpose:
-  // otherwise /foo.txt would match app/[lang] with lang="foo.txt". If you add files to public/, exclude them here.
-  matcher: ["/((?!api/|_next/|__next|sitemap.xml$|robots.txt$|icon.svg$).*)"],
+  // otherwise /foo.txt would match app/[lang] with lang="foo.txt". If you add files to public/, exclude them here (public/img/ already is).
+  matcher: ["/((?!api/|_next/|__next|img/|sitemap.xml$|robots.txt$|icon.svg$).*)"],
 };

@@ -59,7 +59,7 @@ async function MarketCommodity({ params, searchParams }: Props) {
           { name: v.commodity },
         ]} />
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <PageHeader title={t.f(p.title, v)} description={`${v.district}, ${v.state} · ${t.category(c.category)}`} />
+          <PageHeader produce={c} title={t.f(p.title, v)} description={`${v.district}, ${v.state} · ${t.category(c.category)}`} />
           <StarButton withLabel item={{ state, district, market, commodity, marketName: v.market, commodityName: v.commodity, place: `${v.district}, ${v.state}` }} />
         </div>
       </div>

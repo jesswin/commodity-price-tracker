@@ -49,7 +49,7 @@ async function CommodityPrices({ params, searchParams }: Props) {
     <div className="space-y-8">
       <div className="space-y-3">
         <Breadcrumbs items={[{ name: m.nav.commodities, href: "/commodities" }, { name: v.commodity }]} />
-        <PageHeader title={t.f(p.title, v)} description={t.f(p.description, { category: t.category(c.category) })} />
+        <PageHeader produce={c} title={t.f(p.title, v)} description={t.f(p.description, { category: t.category(c.category) })} />
       </div>
       <SummaryCard title={t.f(p.summary, v)} summary={summary} />
       <section aria-labelledby="by-state" className="space-y-3">

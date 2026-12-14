@@ -66,6 +66,9 @@ const en = {
     ton: { label: "₹/ton", short: "ton", word: "ton" },
   },
   home: {
+    status: "{date} · {markets} reporting · updated {time}",
+    popular: "Most traded today",
+    popularHint: "Pick a crop to see its price in every market.",
     title: "Mandi prices today",
     description: "Daily wholesale prices from APMC markets across India, in ₹ per quintal unless you switch units.",
     prices: "Prices",
@@ -99,6 +102,8 @@ const en = {
     noneFell: "No prices fell compared with the previous reported day.",
   },
   filters: {
+    more: "More filters",
+    fewer: "Fewer filters",
     label: "Filter prices",
     allStates: "All states",
     allDistricts: "All districts",
@@ -111,6 +116,16 @@ const en = {
     latest: "Latest",
     latestOn: "Latest ({date})",
     clear: "Clear",
+  },
+  list: {
+    sort: "Sort",
+    name: "Name (A–Z)",
+    priceHigh: "Price: high to low",
+    priceLow: "Price: low to high",
+    rise: "Biggest rise",
+    fall: "Biggest fall",
+    market: "Market (A–Z)",
+    download: "Download CSV",
   },
   table: {
     search: "Search market, commodity, variety…",
@@ -175,6 +190,9 @@ const en = {
     noData: "No data today",
   },
   commoditiesPage: {
+    find: "Find a crop…",
+    all: "All",
+    noMatch: "No crop matches “{q}”.",
     metaTitle: "Mandi Prices by Commodity",
     metaDescription: "All commodities traded in Indian APMC mandis, grouped by category: cereals, pulses, oilseeds, vegetables, fruits and spices.",
     description: "Every commodity with mandi prices, and how many markets reported it today.",

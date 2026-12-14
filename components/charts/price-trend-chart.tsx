@@ -51,7 +51,7 @@ export function PriceTrendChart({ points, defaultRange = "30D" }: { points: Hist
         </ToggleGroup>
       </div>
       {data.length < 2 ? (
-        <p className="flex h-64 items-center justify-center rounded-lg border border-dashed text-center text-sm text-muted-foreground">
+        <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
           {data.length === 1 ? t.f(m.chart.onlyOne, { date: t.date(data[0].date) }) : m.chart.noneInRange} {m.chart.fillsIn}
         </p>
       ) : (

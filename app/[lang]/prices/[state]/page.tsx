@@ -62,7 +62,7 @@ async function StatePrices({ params, searchParams }: Props) {
             nameLabel={m.common.commodity}
             caption={t.f(m.statePage.caption, { state: name })}
             rows={groups.map((g) => ({
-              key: g.slug, href: `/prices/${s.slug}/${g.slug}`, name: t.commodity(g.name), sub: t.category(g.category),
+              key: g.slug, href: `/prices/${s.slug}/${g.slug}`, name: t.commodity(g.name), sub: t.category(g.category), produce: g,
               markets: g.markets, avgModal: g.avgModal, minPrice: g.minPrice, maxPrice: g.maxPrice,
             }))}
           />

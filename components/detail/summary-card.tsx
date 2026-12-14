@@ -6,15 +6,15 @@ import type { Summary } from "@/lib/queries-types";
 
 function Stat({ label, perQuintal, accent, m }: { label: string; perQuintal: number | null; accent?: boolean; m: Messages }) {
   return (
-    <div className="space-y-0.5">
-      <p className="text-xs font-medium text-muted-foreground uppercase">{label}</p>
+    <div className="min-w-0 space-y-0.5">
+      <p className="text-xs font-medium text-muted-foreground uppercase">{label}<span className="normal-case sm:hidden"> {m.summary.perQuintal}</span></p>
       {perQuintal === null ? (
         <p className="text-2xl font-semibold">—</p>
       ) : (
         <>
-          <p className={`text-2xl font-semibold tracking-tight tabular-nums ${accent ? "text-primary" : ""}`}>
+          <p className={`text-xl font-semibold tracking-tight tabular-nums sm:text-2xl ${accent ? "text-primary" : ""}`}>
             {formatPrice(perQuintal, "quintal")}
-            <span className="ml-1 text-xs font-normal text-muted-foreground">{m.summary.perQuintal}</span>
+            <span className="ml-1 hidden text-xs font-normal text-muted-foreground sm:inline">{m.summary.perQuintal}</span>
           </p>
           <p className="text-sm text-muted-foreground tabular-nums">{formatPrice(perQuintal, "kg")}{m.summary.perKg}</p>
         </>
@@ -37,7 +37,7 @@ export async function SummaryCard({ title, summary }: { title: string; summary: 
             : m.common.noDataYet}
         </CardDescription>
       </CardHeader>
-      <CardContent className="grid grid-cols-3 gap-4">
+      <CardContent className="grid grid-cols-3 gap-3 sm:gap-4">
         <Stat m={m} label={m.common.min} perQuintal={summary.minPrice} />
         <Stat m={m} label={m.common.avgModal} perQuintal={summary.avgModal} accent />
         <Stat m={m} label={m.common.max} perQuintal={summary.maxPrice} />

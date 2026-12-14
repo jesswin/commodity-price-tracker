@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Map as MapIcon, Search, Store, Wheat } from "lucide-react";
+import { Map as MapIcon, Search, Store } from "lucide-react";
+import { ProduceImage } from "@/components/price/produce-image";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -21,14 +22,26 @@ import type { SearchIndex } from "@/lib/queries-types";
  * Substring matching for names (cmdk's default fuzzy match ranks "Green Gram Dal" for "gondal").
  * Word-start matches rank highest, then substrings, then every query word found somewhere.
  */
-function nameFilter(value: string, search: string): number {
+function nameFilter(value: string, q: string): number {
   const v = value.toLowerCase();
-  const q = search.toLowerCase().trim();
   if (!q) return 1;
   const i = v.indexOf(q);
   if (i >= 0) return /[\s(/,-]/.test(v[i - 1] ?? " ") ? 1 : 0.8;
   const words = q.split(/\s+/);
   return words.every((w) => v.includes(w)) ? 0.5 : 0;
+}
+
+/** Best `limit` matches, ranked. Rendering only these keeps typing instant (the index has ~1,300 entries). */
+function top<T>(items: T[], text: (x: T) => [name: string, extra?: string], q: string, limit: number): T[] {
+  if (!q) return items.slice(0, limit);
+  const scored: [T, number][] = [];
+  for (const x of items) {
+    const [name, extra = ""] = text(x);
+    // A hit in the name itself beats a hit in the district / category alongside it.
+    const s = Math.max(nameFilter(name, q) * 2, nameFilter(`${name} ${extra}`, q));
+    if (s > 0) scored.push([x, s]);
+  }
+  return scored.sort((a, b) => b[1] - a[1]).slice(0, limit).map(([x]) => x);
 }
 
 /** ⌘K search across pages, states, markets and commodities. The index loads on first open. */
@@ -38,6 +51,15 @@ export function CommandMenu() {
   const [failed, setFailed] = useState(false);
   const router = useRouter();
   const { m } = useI18n();
+  const [search, setSearch] = useState("");
+  const q = useDeferredValue(search).toLowerCase().trim();
+
+  const results = useMemo(() => ({
+    pages: top(NAV_ITEMS, (i) => [m.nav[i.key], i.key], q, NAV_ITEMS.length),
+    commodities: index ? top(index.commodities, (c) => [`${c.name} ${c.alt ?? ""}`, c.category], q, q ? 8 : 6) : [],
+    states: index ? top(index.states, (s) => [`${s.name} ${s.alt ?? ""}`], q, q ? 6 : 0) : [],
+    markets: index ? top(index.markets, (x) => [x.name, x.sub], q, q ? 8 : 0) : [],
+  }), [index, q, m]);
 
   useEffect(() => {
     if (!open || index) return;
@@ -60,6 +82,7 @@ export function CommandMenu() {
 
   const go = (href: string) => {
     setOpen(false);
+    setSearch("");
     router.push(href);
   };
 
@@ -77,48 +100,52 @@ export function CommandMenu() {
         </kbd>
       </Button>
       <CommandDialog open={open} onOpenChange={setOpen} title={m.header.searchTitle} description={m.header.searchDescription}>
-        <Command filter={nameFilter}>
-          <CommandInput placeholder={m.header.searchPlaceholder} />
+        <Command shouldFilter={false}>
+          <CommandInput placeholder={m.header.searchPlaceholder} value={search} onValueChange={setSearch} />
           <CommandList>
             <CommandEmpty>{index || failed ? m.header.noResults : m.header.loading}</CommandEmpty>
-            <CommandGroup heading={m.header.pages}>
-              {NAV_ITEMS.map((item) => (
-                <CommandItem key={item.href} value={`page ${m.nav[item.key]} ${item.key}`} onSelect={() => go(item.href)}>
-                  <item.icon className="size-4" />
-                  {m.nav[item.key]}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          {index && (
-            <>
+            {results.pages.length > 0 && (
+              <CommandGroup heading={m.header.pages}>
+                {results.pages.map((item) => (
+                  <CommandItem key={item.href} value={`page:${item.href}`} onSelect={() => go(item.href)}>
+                    <item.icon className="size-4" />
+                    {m.nav[item.key]}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+            {results.commodities.length > 0 && (
               <CommandGroup heading={m.nav.commodities}>
-                {index.commodities.map((c) => (
-                  <CommandItem key={c.slug} value={`commodity ${c.name} ${c.alt ?? ""} ${c.category}`} onSelect={() => go(`/commodity/${c.slug}`)}>
-                    <Wheat className="size-4" />
+                {results.commodities.map((c) => (
+                  <CommandItem key={c.slug} value={`commodity:${c.slug}`} onSelect={() => go(`/commodity/${c.slug}`)}>
+                    <ProduceImage slug={c.slug} category={c.category} size={24} />
                     <span className="truncate">{c.name}</span>
                     <span className="ml-auto text-xs text-muted-foreground">{c.category}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
+            )}
+            {results.states.length > 0 && (
               <CommandGroup heading={m.nav.states}>
-                {index.states.map((st) => (
-                  <CommandItem key={st.slug} value={`state ${st.name} ${st.alt ?? ""}`} onSelect={() => go(`/prices/${st.slug}`)}>
+                {results.states.map((st) => (
+                  <CommandItem key={st.slug} value={`state:${st.slug}`} onSelect={() => go(`/prices/${st.slug}`)}>
                     <MapIcon className="size-4" />
                     {st.name}
                   </CommandItem>
                 ))}
               </CommandGroup>
+            )}
+            {results.markets.length > 0 && (
               <CommandGroup heading={m.nav.markets}>
-                {index.markets.map((m) => (
-                  <CommandItem key={m.href} value={`market ${m.name} ${m.sub}`} onSelect={() => go(m.href)}>
+                {results.markets.map((mk) => (
+                  <CommandItem key={mk.href} value={`market:${mk.href}`} onSelect={() => go(mk.href)}>
                     <Store className="size-4" />
-                    <span className="truncate">{m.name}</span>
-                    <span className="ml-auto truncate text-xs text-muted-foreground">{m.sub}</span>
+                    <span className="truncate">{mk.name}</span>
+                    <span className="ml-auto truncate text-xs text-muted-foreground">{mk.sub}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
-            </>
-          )}
+            )}
           </CommandList>
         </Command>
       </CommandDialog>

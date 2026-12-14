@@ -5,7 +5,7 @@ AGMARKNET via the Government of India Open Data API. Light and dark themes, SEO-
 price history built from our own daily snapshots.
 
 **Stack:** Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4 + shadcn/ui (Base UI) ·
-next-themes · Recharts · TanStack Table v9 · PostgreSQL + Drizzle ORM · Zod · Vercel Cron
+next-themes · Recharts · PostgreSQL + Drizzle ORM · Zod · Vercel Cron
 
 ## Quick start (local)
 
@@ -150,13 +150,22 @@ English, Hindi, Marathi, Gujarati, Tamil and Telugu, picked from the language me
 
 ## Features
 
-- Dashboard: KPIs, cascading State → District → Market filters, commodity search, category and date
-  filters, server-side sorted / searched / paginated price table (TanStack Table), column visibility,
-  ₹/quintal · ₹/kg · ₹/ton toggle, top gainers / losers, price trend (7D / 30D / 90D / 1Y, modal with
-  min–max band), state comparison (average modal dot on each state's min–max range, against the India average).
+- Dashboard kept deliberately simple: one status line (date, markets reporting, last refresh), State and
+  commodity filters (district, market, category and date sit behind “More filters”), a “Most traded today”
+  grid of crop cards, and a price list: one row per price with the crop's picture, where it was sold, one big
+  price and the day's range underneath. Search, one sort menu (name, price high/low, biggest rise/fall, market)
+  and paging run on the server. Picking a commodity shows its price trend (7D / 30D / 90D / 1Y) and how states
+  compare (average dot on each state's min–max range, against the India average). Top gainers / losers appear
+  once a second day of data is stored.
+- Commodities page: every crop as a picture card with today's India average, an instant “Find a crop…” filter
+  and category chips.
+- ₹/quintal · ₹/kg · ₹/ton toggle everywhere.
 - Detail pages with summary (per kg and per quintal), history chart and table, related links,
   data-driven FAQ with FAQPage JSON-LD, breadcrumbs with BreadcrumbList JSON-LD, `sitemap.xml`, `robots.txt`.
 - Watchlist (localStorage), CSV export, ⌘K / Ctrl+K global search.
 - Light / dark / system themes; colors validated for contrast and colour-blind separation in both.
 - Indian number formatting (₹1,00,000), dates as “14 Dec 2026”, times in IST.
 - Six languages (see [Languages](#languages)).
+- Crop pictures: [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 3D images (MIT licence,
+  see `public/img/produce/LICENSE-fluentui-emoji.txt`), resized to 160 px and mapped per commodity in
+  `lib/produce.ts`, with a per-category fallback.

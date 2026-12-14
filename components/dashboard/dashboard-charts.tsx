@@ -1,4 +1,3 @@
-import { LineChart } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PriceTrendChart } from "@/components/charts/price-trend-chart";
 import { StateComparisonChart } from "@/components/charts/state-comparison-chart";
@@ -10,14 +9,7 @@ import { getI18n } from "@/lib/i18n/server";
 export async function DashboardCharts({ filters }: { filters: PriceFilters }) {
   const t = await getI18n();
   const { m } = t;
-  if (!filters.commodity) {
-    return (
-      <p className="flex items-center gap-2 rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
-        <LineChart className="size-4 shrink-0" aria-hidden />
-        {m.home.pickCommodity}
-      </p>
-    );
-  }
+  if (!filters.commodity) return null;
   const { commodity, state, district, market } = filters;
   const [c, history, states, s, mk, india] = await Promise.all([
     getCommodityBySlug(commodity),

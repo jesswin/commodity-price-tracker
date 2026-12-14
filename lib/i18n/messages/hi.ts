@@ -65,6 +65,9 @@ const hi: Messages = {
     ton: { label: "₹/टन", short: "टन", word: "टन" },
   },
   home: {
+    status: "{date} · {markets} से भाव · {time} पर अपडेट",
+    popular: "आज सबसे ज़्यादा बिकने वाली फ़सलें",
+    popularHint: "किसी फ़सल को चुनें और हर मंडी का भाव देखें।",
     title: "आज के मंडी भाव",
     description: "पूरे भारत की APMC मंडियों के रोज़ाना थोक भाव, ₹ प्रति क्विंटल में (इकाई बदली जा सकती है)।",
     prices: "भाव",
@@ -98,6 +101,8 @@ const hi: Messages = {
     noneFell: "पिछले दर्ज दिन की तुलना में कोई भाव नहीं घटा।",
   },
   filters: {
+    more: "और फ़िल्टर",
+    fewer: "कम फ़िल्टर",
     label: "भाव फ़िल्टर करें",
     allStates: "सभी राज्य",
     allDistricts: "सभी ज़िले",
@@ -110,6 +115,16 @@ const hi: Messages = {
     latest: "नवीनतम",
     latestOn: "नवीनतम ({date})",
     clear: "हटाएँ",
+  },
+  list: {
+    sort: "क्रम",
+    name: "नाम (अ–ज्ञ)",
+    priceHigh: "भाव: ऊँचे से कम",
+    priceLow: "भाव: कम से ऊँचे",
+    rise: "सबसे ज़्यादा बढ़े",
+    fall: "सबसे ज़्यादा घटे",
+    market: "मंडी (अ–ज्ञ)",
+    download: "CSV डाउनलोड करें",
   },
   table: {
     search: "मंडी, जिंस, किस्म खोजें…",
@@ -174,6 +189,9 @@ const hi: Messages = {
     noData: "आज कोई डेटा नहीं",
   },
   commoditiesPage: {
+    find: "फ़सल खोजें…",
+    all: "सभी",
+    noMatch: "“{q}” से कोई फ़सल नहीं मिली।",
     metaTitle: "जिंसवार मंडी भाव",
     metaDescription: "भारत की APMC मंडियों में बिकने वाली सभी जिंसें, श्रेणी के अनुसार: अनाज, दालें, तिलहन, सब्ज़ियाँ, फल और मसाले।",
     description: "मंडी भाव वाली हर जिंस, और आज कितनी मंडियों ने उसका भाव दिया।",
