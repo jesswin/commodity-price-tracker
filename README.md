@@ -77,7 +77,7 @@ Postgres instead.
 - Locally: `npm run ingest`
 - Manually against a deployment:
   `curl -H "Authorization: Bearer $CRON_SECRET" https://your-site/api/cron/ingest`
-- Automatically: Vercel Cron (`vercel.json`) calls the route every 3 hours.
+- Automatically: Vercel Cron (`vercel.json`) calls the route once a day at 13:30 UTC (7 PM IST). Hobby plans allow only daily crons, so a `partial` run is finished by the next day's run, or trigger one manually (above).
 
 ## Deploying to Vercel
 
