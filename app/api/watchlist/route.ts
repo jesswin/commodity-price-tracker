@@ -1,0 +1,14 @@
+import { z } from "zod";
+import { getWatchlistPrices } from "@/lib/queries";
+
+const slug = z.string().regex(/^[a-z0-9-]{1,120}$/);
+const Body = z.object({
+  items: z.array(z.object({ state: slug, district: slug, market: slug, commodity: slug })).max(100),
+});
+
+/** Latest prices for the caller's watchlist (the list itself lives in their browser). */
+export async function POST(request: Request) {
+  const parsed = Body.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return Response.json({ error: "Invalid watchlist" }, { status: 400 });
+  return Response.json({ prices: await getWatchlistPrices(parsed.data.items) });
+}
