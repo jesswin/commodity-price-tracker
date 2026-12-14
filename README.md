@@ -151,12 +151,12 @@ English, Hindi, Marathi, Gujarati, Tamil and Telugu, picked from the language me
 ## Features
 
 - Dashboard kept deliberately simple: one status line (date, markets reporting, last refresh), State and
-  commodity filters (district, market, category and date sit behind “More filters”), a “Most traded today”
-  grid of crop cards, and a price list: one row per price with the crop's picture, where it was sold, one big
-  price and the day's range underneath. Search, one sort menu (name, price high/low, biggest rise/fall, market)
-  and paging run on the server. Picking a commodity shows its price trend (7D / 30D / 90D / 1Y) and how states
-  compare (average dot on each state's min–max range, against the India average). Top gainers / losers appear
-  once a second day of data is stored.
+  commodity filters (district, market, category and date sit behind “More filters”), and a list of crops,
+  each shown once with its picture and average price (sortable by most traded, name or price, with a quick
+  find). Tapping a crop opens it state by state; with a state picked, market by market. Picking a crop in the
+  filter shows the state list, or with a state, its price trend (7D / 30D / 90D / 1Y) and every market.
+  Top gainers / losers appear once a second day of data is stored. Crop pages compare states on a chart
+  (average dot on each state's min–max range, against the India average).
 - Commodities page: every crop as a picture card with today's India average, an instant “Find a crop…” filter
   and category chips.
 - ₹/quintal · ₹/kg · ₹/ton toggle everywhere.

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { Price } from "@/components/price/price";
 import { ProduceImage } from "@/components/price/produce-image";
 import { getI18n } from "@/lib/i18n/server";
@@ -31,6 +32,7 @@ export async function GroupTable({ rows, caption }: { rows: GroupRow[]; nameLabe
               <Price value={r.minPrice} /> – <Price value={r.maxPrice} />
             </p>
           </div>
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground/60 group-hover:text-primary" aria-hidden />
         </li>
       ))}
     </ul>

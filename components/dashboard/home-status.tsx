@@ -9,8 +9,8 @@ export async function HomeStatus() {
   const { m } = t;
   if (!k.date) return null;
   return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-      <span className="relative flex size-2" aria-hidden>
+    <p className="text-sm text-muted-foreground">
+      <span className="relative mr-2 inline-flex size-2 align-middle" aria-hidden>
         <span className="absolute inline-flex size-full animate-ping rounded-full bg-up opacity-60 motion-reduce:hidden" />
         <span className="relative inline-flex size-2 rounded-full bg-up" />
       </span>
@@ -20,7 +20,7 @@ export async function HomeStatus() {
         time: k.lastUpdated ? t.dateTime(k.lastUpdated) : m.kpi.never,
       })}
       {k.lastRunStatus === "failed" && (
-        <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+        <span className="ml-2 inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
           <CircleAlert className="size-3.5" aria-hidden /> {m.kpi.failed}
         </span>
       )}
