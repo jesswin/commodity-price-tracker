@@ -1,20 +1,22 @@
+import { getRequestI18n } from "@/lib/i18n/request";
+import type { Messages } from "@/lib/i18n/messages/en";
 import { getPricesForExport } from "@/lib/queries";
 import type { PriceRow } from "@/lib/queries-types";
 import { parsePriceQuery } from "@/lib/search-params";
 import { convertPrice, UNITS, type Unit } from "@/lib/units";
 
-const COLS: Record<string, { label: string; get: (r: PriceRow, u: Unit) => string | number; price?: boolean }> = {
-  state: { label: "State", get: (r) => r.state },
-  district: { label: "District", get: (r) => r.district },
-  market: { label: "Market", get: (r) => r.market },
-  commodity: { label: "Commodity", get: (r) => r.commodity },
-  variety: { label: "Variety", get: (r) => r.variety },
-  grade: { label: "Grade", get: (r) => r.grade },
-  min: { label: "Min", get: (r, u) => round(convertPrice(r.min, u), u), price: true },
-  modal: { label: "Modal", get: (r, u) => round(convertPrice(r.modal, u), u), price: true },
-  max: { label: "Max", get: (r, u) => round(convertPrice(r.max, u), u), price: true },
-  change: { label: "Change vs previous day (%)", get: (r) => (r.changePct === null ? "" : r.changePct.toFixed(2)) },
-  date: { label: "Date", get: (r) => r.date },
+const COLS: Record<string, { label: (m: Messages) => string; get: (r: PriceRow, u: Unit) => string | number; price?: boolean }> = {
+  state: { label: (m) => m.common.state, get: (r) => r.state },
+  district: { label: (m) => m.common.district, get: (r) => r.district },
+  market: { label: (m) => m.common.market, get: (r) => r.market },
+  commodity: { label: (m) => m.common.commodity, get: (r) => r.commodity },
+  variety: { label: (m) => m.common.variety, get: (r) => r.variety },
+  grade: { label: (m) => m.common.grade, get: (r) => r.grade },
+  min: { label: (m) => m.common.min, get: (r, u) => round(convertPrice(r.min, u), u), price: true },
+  modal: { label: (m) => m.common.modal, get: (r, u) => round(convertPrice(r.modal, u), u), price: true },
+  max: { label: (m) => m.common.max, get: (r, u) => round(convertPrice(r.max, u), u), price: true },
+  change: { label: (m) => m.table.csvChange, get: (r) => (r.changePct === null ? "" : r.changePct.toFixed(2)) },
+  date: { label: (m) => m.common.date, get: (r) => r.date },
 };
 const round = (v: number, u: Unit) => Number(v.toFixed(UNITS[u].decimals));
 
@@ -32,8 +34,9 @@ export async function GET(request: Request) {
   const cols = (sp.cols?.split(",") ?? Object.keys(COLS)).filter((c) => c in COLS);
   if (cols.includes("variety") && !cols.includes("grade")) cols.splice(cols.indexOf("variety") + 1, 0, "grade");
 
-  const rows = await getPricesForExport(query);
-  const header = cols.map((c) => (COLS[c].price ? `${COLS[c].label} (${UNITS[unit].label})` : COLS[c].label));
+  const [raw, t] = await Promise.all([getPricesForExport(query), getRequestI18n()]);
+  const rows = t.rows(raw);
+  const header = cols.map((c) => (COLS[c].price ? `${COLS[c].label(t.m)} (${t.m.units[unit].label})` : COLS[c].label(t.m)));
   const body = rows.map((r) => cols.map((c) => cell(COLS[c].get(r, unit))).join(","));
   const csv = "﻿" + [header.map(cell).join(","), ...body].join("\r\n"); // BOM so Excel reads ₹ correctly
   const name = ["mandi-prices", query.state, query.district, query.market, query.commodity, rows[0]?.date].filter(Boolean).join("-");

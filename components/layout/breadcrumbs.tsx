@@ -9,12 +9,14 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { JsonLd } from "@/components/seo/json-ld";
+import { getI18n } from "@/lib/i18n/server";
 import { SITE_URL } from "@/lib/site";
 
 export type Crumb = { name: string; href?: string };
 
-export function Breadcrumbs({ items }: { items: Crumb[] }) {
-  const all: Crumb[] = [{ name: "Home", href: "/" }, ...items];
+export async function Breadcrumbs({ items }: { items: Crumb[] }) {
+  const { m } = await getI18n();
+  const all: Crumb[] = [{ name: m.common.home, href: "/" }, ...items];
   return (
     <>
       <Breadcrumb>

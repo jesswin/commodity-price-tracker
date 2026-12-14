@@ -1,13 +1,15 @@
+import { getI18n } from "@/lib/i18n/server";
 import { JsonLd } from "./json-ld";
 
 export type Faq = { q: string; a: string };
 
 /** Visible FAQ plus matching FAQPage JSON-LD (answers must be the same text that's on the page). */
-export function FaqSection({ title = "Frequently asked questions", items }: { title?: string; items: Faq[] }) {
+export async function FaqSection({ title, items }: { title?: string; items: Faq[] }) {
   if (!items.length) return null;
+  const { m } = await getI18n();
   return (
     <section aria-labelledby="faq-heading" className="space-y-3">
-      <h2 id="faq-heading" className="text-lg font-semibold tracking-tight">{title}</h2>
+      <h2 id="faq-heading" className="text-lg font-semibold tracking-tight">{title ?? m.faq.title}</h2>
       <div className="divide-y rounded-lg border bg-card">
         {items.map((f) => (
           <details key={f.q} className="group px-4 py-3 [&_summary::-webkit-details-marker]:hidden">

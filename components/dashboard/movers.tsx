@@ -3,16 +3,16 @@ import { TrendingDown, TrendingUp } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Change } from "@/components/price/change";
 import { Price } from "@/components/price/price";
-import { formatDate } from "@/lib/format";
+import { getI18n } from "@/lib/i18n/server";
 import { getMovers } from "@/lib/queries";
 import type { PriceFilters, PriceRow } from "@/lib/queries-types";
 
-function MoverList({ title, rows, icon: Icon, empty }: { title: string; rows: PriceRow[]; icon: typeof TrendingUp; empty: string }) {
+function MoverList({ title, rows, icon: Icon, empty, description }: { title: string; rows: PriceRow[]; icon: typeof TrendingUp; empty: string; description: string }) {
   return (
     <Card size="sm">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base"><Icon className="size-4 text-muted-foreground" />{title}</CardTitle>
-        <CardDescription>By modal price, vs previous reported day</CardDescription>
+        <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent>
         {rows.length ? (
@@ -44,20 +44,21 @@ function MoverList({ title, rows, icon: Icon, empty }: { title: string; rows: Pr
 }
 
 export async function Movers({ filters }: { filters: PriceFilters }) {
-  const { gainers, losers, date } = await getMovers(filters);
-  const empty = `No earlier prices to compare with ${date ? formatDate(date) : "today"} yet. Changes appear once a second day of data is stored.`;
+  const [{ gainers, losers, date }, t] = await Promise.all([getMovers(filters), getI18n()]);
+  const { m } = t;
+  const empty = t.f(m.movers.noEarlier, { date: date ? t.date(date) : m.movers.today });
   if (!gainers.length && !losers.length) {
     return (
       <p className="flex items-center gap-2 rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
         <TrendingUp className="size-4 shrink-0" aria-hidden />
-        Top gainers and losers: {empty}
+        {t.f(m.movers.combined, { message: empty })}
       </p>
     );
   }
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <MoverList title="Top gainers" icon={TrendingUp} rows={gainers} empty="No prices rose compared with the previous reported day." />
-      <MoverList title="Top losers" icon={TrendingDown} rows={losers} empty="No prices fell compared with the previous reported day." />
+      <MoverList title={m.movers.gainers} description={m.movers.description} icon={TrendingUp} rows={t.rows(gainers)} empty={m.movers.noneRose} />
+      <MoverList title={m.movers.losers} description={m.movers.description} icon={TrendingDown} rows={t.rows(losers)} empty={m.movers.noneFell} />
     </div>
   );
 }

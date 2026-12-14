@@ -1,5 +1,6 @@
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { CommandMenu } from "./command-menu";
+import { LanguageSwitcher } from "./language-switcher";
 import { ThemeToggle } from "./theme-toggle";
 
 export function SiteHeader() {
@@ -10,6 +11,7 @@ export function SiteHeader() {
       <div className="flex flex-1 items-center gap-2">
         <CommandMenu />
       </div>
+      <LanguageSwitcher />
       <ThemeToggle />
     </header>
   );

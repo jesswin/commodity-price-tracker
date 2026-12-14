@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { CATEGORIES } from "@/lib/categories";
-import { formatDate } from "@/lib/format";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import type { FilterOptions, PriceQuery } from "@/lib/queries-types";
 import { cn } from "@/lib/utils";
 
@@ -75,26 +75,27 @@ function CommodityCombobox({
   value?: string; options: FilterOptions["commodities"]; onChange: (v?: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const { m } = useI18n();
   const selected = options.find((o) => o.slug === value);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <Button variant="outline" role="combobox" aria-expanded={open} aria-label="Commodity"
+          <Button variant="outline" role="combobox" aria-expanded={open} aria-label={m.common.commodity}
             className="h-9 w-full justify-between font-normal sm:w-52" />
         }
       >
-        <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected?.name ?? "All commodities"}</span>
+        <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected?.name ?? m.filters.allCommodities}</span>
         <ChevronsUpDown className="size-4 opacity-50" />
       </PopoverTrigger>
       <PopoverContent className="w-64 p-0" align="start">
         <Command>
-          <CommandInput placeholder="Search commodity…" />
+          <CommandInput placeholder={m.filters.searchCommodity} />
           <CommandList>
-            <CommandEmpty>No commodity found.</CommandEmpty>
+            <CommandEmpty>{m.filters.noCommodity}</CommandEmpty>
             <CommandGroup>
-              <CommandItem value="all commodities" onSelect={() => { onChange(undefined); setOpen(false); }}>
-                All commodities
+              <CommandItem value={`all ${m.filters.allCommodities}`} onSelect={() => { onChange(undefined); setOpen(false); }}>
+                {m.filters.allCommodities}
                 {!value && <Check className="ml-auto size-4" />}
               </CommandItem>
               {options.map((o) => (
@@ -117,6 +118,8 @@ export function FilterBar({
   options: FilterOptions; query: PriceQuery; dates: string[]; latestDate: string | null;
 }) {
   const { nav, pending } = useQueryNav(query);
+  const t = useI18n();
+  const { m } = t;
   const set = (k: Key) => (v?: string) => nav({ [k]: v });
 
   const districts = useMemo(() => options.districts.filter((d) => d.state === query.state), [options.districts, query.state]);
@@ -133,26 +136,26 @@ export function FilterBar({
   return (
     <div
       role="search"
-      aria-label="Filter prices"
+      aria-label={m.filters.label}
       aria-busy={pending}
       className={cn("grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center", pending && "opacity-70 transition-opacity")}
     >
-      <FilterSelect label="State" allLabel="All states" value={query.state} options={options.states} onChange={set("state")} />
-      <FilterSelect label="District" allLabel="All districts" value={query.district} options={districts}
+      <FilterSelect label={m.common.state} allLabel={m.filters.allStates} value={query.state} options={options.states} onChange={set("state")} />
+      <FilterSelect label={m.common.district} allLabel={m.filters.allDistricts} value={query.district} options={districts}
         onChange={set("district")} disabled={!query.state} />
-      <FilterSelect label="Market" allLabel="All markets" value={query.market} options={markets}
+      <FilterSelect label={m.common.market} allLabel={m.filters.allMarkets} value={query.market} options={markets}
         onChange={set("market")} disabled={!query.district} />
       <CommodityCombobox value={query.commodity} options={commodities} onChange={set("commodity")} />
-      <FilterSelect label="Category" allLabel="All categories" value={query.category}
-        options={CATEGORIES.map((c) => ({ slug: c, name: c }))} onChange={set("category")} />
-      <FilterSelect label="Date" allLabel={latestDate ? `Latest (${formatDate(latestDate)})` : "Latest"}
+      <FilterSelect label={m.filters.category} allLabel={m.filters.allCategories} value={query.category}
+        options={CATEGORIES.map((c) => ({ slug: c, name: t.category(c) }))} onChange={set("category")} />
+      <FilterSelect label={m.common.date} allLabel={latestDate ? t.f(m.filters.latestOn, { date: t.date(latestDate) }) : m.filters.latest}
         value={query.date && query.date !== latestDate ? query.date : undefined}
-        options={dates.filter((d) => d !== latestDate).map((d) => ({ slug: d, name: formatDate(d) }))}
+        options={dates.filter((d) => d !== latestDate).map((d) => ({ slug: d, name: t.date(d) }))}
         onChange={set("date")} />
       {active && (
         <Button variant="ghost" size="sm" className="h-9 justify-start sm:justify-center"
           onClick={() => nav({ state: undefined, commodity: undefined, category: undefined, date: undefined, q: undefined })}>
-          <X className="size-4" /> Clear
+          <X className="size-4" /> {m.filters.clear}
         </Button>
       )}
     </div>

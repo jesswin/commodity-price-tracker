@@ -2,11 +2,13 @@ import Link from "next/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Price } from "@/components/price/price";
 import { formatNumber } from "@/lib/format";
+import { getI18n } from "@/lib/i18n/server";
 
 export type GroupRow = { key: string; href: string; name: string; sub?: string; markets: number; avgModal: number; minPrice: number; maxPrice: number };
 
 /** Aggregates per commodity / state / market: avg modal and range across markets today. */
-export function GroupTable({ rows, nameLabel, caption }: { rows: GroupRow[]; nameLabel: string; caption?: string }) {
+export async function GroupTable({ rows, nameLabel, caption }: { rows: GroupRow[]; nameLabel: string; caption?: string }) {
+  const { m } = await getI18n();
   return (
     <div className="rounded-lg border bg-card">
       <Table>
@@ -14,10 +16,10 @@ export function GroupTable({ rows, nameLabel, caption }: { rows: GroupRow[]; nam
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead>{nameLabel}</TableHead>
-            <TableHead className="text-right">Markets</TableHead>
-            <TableHead className="text-right">Avg modal</TableHead>
-            <TableHead className="hidden text-right sm:table-cell">Min</TableHead>
-            <TableHead className="hidden text-right sm:table-cell">Max</TableHead>
+            <TableHead className="text-right">{m.common.markets}</TableHead>
+            <TableHead className="text-right">{m.common.avgModal}</TableHead>
+            <TableHead className="hidden text-right sm:table-cell">{m.common.min}</TableHead>
+            <TableHead className="hidden text-right sm:table-cell">{m.common.max}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

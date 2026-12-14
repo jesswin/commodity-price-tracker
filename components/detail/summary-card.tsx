@@ -1,8 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatDate, formatPrice } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
+import { getI18n } from "@/lib/i18n/server";
+import type { Messages } from "@/lib/i18n/messages/en";
 import type { Summary } from "@/lib/queries-types";
 
-function Stat({ label, perQuintal, accent }: { label: string; perQuintal: number | null; accent?: boolean }) {
+function Stat({ label, perQuintal, accent, m }: { label: string; perQuintal: number | null; accent?: boolean; m: Messages }) {
   return (
     <div className="space-y-0.5">
       <p className="text-xs font-medium text-muted-foreground uppercase">{label}</p>
@@ -12,9 +14,9 @@ function Stat({ label, perQuintal, accent }: { label: string; perQuintal: number
         <>
           <p className={`text-2xl font-semibold tracking-tight tabular-nums ${accent ? "text-primary" : ""}`}>
             {formatPrice(perQuintal, "quintal")}
-            <span className="ml-1 text-xs font-normal text-muted-foreground">/qtl</span>
+            <span className="ml-1 text-xs font-normal text-muted-foreground">{m.summary.perQuintal}</span>
           </p>
-          <p className="text-sm text-muted-foreground tabular-nums">{formatPrice(perQuintal, "kg")}/kg</p>
+          <p className="text-sm text-muted-foreground tabular-nums">{formatPrice(perQuintal, "kg")}{m.summary.perKg}</p>
         </>
       )}
     </div>
@@ -22,19 +24,23 @@ function Stat({ label, perQuintal, accent }: { label: string; perQuintal: number
 }
 
 /** Today's min / average / max, in both per-quintal and per-kg (always both, independent of the unit toggle). */
-export function SummaryCard({ title, summary }: { title: string; summary: Summary }) {
+export async function SummaryCard({ title, summary }: { title: string; summary: Summary }) {
+  const t = await getI18n();
+  const { m } = t;
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-base">{title}</CardTitle>
         <CardDescription>
-          {summary.date ? `${formatDate(summary.date)} · ${summary.markets} market${summary.markets === 1 ? "" : "s"} · ${summary.rows} price${summary.rows === 1 ? "" : "s"}` : "No data yet"}
+          {summary.date
+            ? t.f(m.summary.meta, { date: t.date(summary.date), markets: t.p(m.common.marketsCount, summary.markets), prices: t.p(m.common.pricesCount, summary.rows) })
+            : m.common.noDataYet}
         </CardDescription>
       </CardHeader>
       <CardContent className="grid grid-cols-3 gap-4">
-        <Stat label="Min" perQuintal={summary.minPrice} />
-        <Stat label="Avg modal" perQuintal={summary.avgModal} accent />
-        <Stat label="Max" perQuintal={summary.maxPrice} />
+        <Stat m={m} label={m.common.min} perQuintal={summary.minPrice} />
+        <Stat m={m} label={m.common.avgModal} perQuintal={summary.avgModal} accent />
+        <Stat m={m} label={m.common.max} perQuintal={summary.maxPrice} />
       </CardContent>
     </Card>
   );

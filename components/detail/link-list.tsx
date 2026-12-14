@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { formatPrice } from "@/lib/format";
+import { getI18n } from "@/lib/i18n/server";
 
 export type LinkItem = { href: string; label: string; sub?: string; price?: number };
 
-export function LinkList({ title, items, empty }: { title: string; items: LinkItem[]; empty?: string }) {
+export async function LinkList({ title, items, empty }: { title: string; items: LinkItem[]; empty?: string }) {
+  const { m } = await getI18n();
   return (
     <section className="space-y-2">
       <h2 className="text-base font-semibold tracking-tight">{title}</h2>
@@ -22,7 +24,7 @@ export function LinkList({ title, items, empty }: { title: string; items: LinkIt
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">{empty ?? "Nothing to show."}</p>
+        <p className="text-sm text-muted-foreground">{empty ?? m.common.nothing}</p>
       )}
     </section>
   );

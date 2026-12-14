@@ -1,8 +1,12 @@
+"use client";
+
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function PriceTableSkeleton({ rows = 10 }: { rows?: number }) {
+  const { m } = useI18n();
   return (
-    <div className="space-y-3" aria-busy aria-label="Loading prices">
+    <div className="space-y-3" aria-busy aria-label={m.common.loading}>
       <div className="flex gap-2"><Skeleton className="h-9 w-full max-w-xs" /><Skeleton className="ml-auto h-8 w-40" /></div>
       <div className="rounded-lg border bg-card p-3">
         {Array.from({ length: rows }, (_, i) => (

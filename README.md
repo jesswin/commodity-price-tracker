@@ -100,7 +100,9 @@ Postgres instead.
 ## Project layout
 
 ```
+proxy.ts             rewrites each page request to /<lang>/… from the `lang` cookie (URLs never change)
 app/                 routes (App Router)
+  [lang]/            every page, under a language root segment (en, hi, mr, gu, ta, te)
   api/cron/ingest    protected ingestion endpoint (Vercel Cron)
   api/export         CSV export of the current table view
   api/watchlist      latest prices for a watchlist (list lives in the browser)
@@ -108,12 +110,31 @@ app/                 routes (App Router)
   prices/[state]/[commodity], market/[state]/[district]/[market]/[commodity], commodity/[commodity]
 components/          ui (shadcn), charts, tables, layout, dashboard, detail, seo, watchlist, price
 lib/                 api-client, ingest, db, queries (all DB reads), formatters, normalisation, units
+  i18n/              language config, UI dictionaries (messages/*.ts), commodity and state names (names.ts)
 db/                  Drizzle schema + SQL migrations
 scripts/             check-api, migrate, ingest, db-local
 ```
 
 Pages never call data.gov.in. All reads go through `lib/queries.ts`, cached with `'use cache'` on the
 `mandi` profile (3-hour revalidate, see `next.config.ts`) and tagged `prices`.
+
+## Languages
+
+English, Hindi, Marathi, Gujarati, Tamil and Telugu, picked from the language menu in the header.
+
+- **No URL change.** The choice is stored in a `lang` cookie. `proxy.ts` rewrites (does not redirect) each page
+  request to `/<lang>/<path>`, so every language is its own prerendered, cached tree under `app/[lang]`, and
+  `<html lang>` is correct. Visitors without the cookie, including search crawlers, get English, so canonical
+  URLs and the sitemap are unchanged.
+- **UI text** lives in `lib/i18n/messages/<lang>.ts`. Each file must have exactly the shape of `en.ts`, which
+  TypeScript enforces; `{name}` placeholders are filled at render, `{ one, other }` pairs follow `Intl.PluralRules`.
+- **Commodity and state names** are translated through `lib/i18n/names.ts`, keyed by the slug of the AGMARKNET
+  name. Commodities without an entry fall back to the English name, so a new AGMARKNET commodity never breaks a
+  page. Add a row there to translate it. **Market and district names** are always shown as AGMARKNET publishes them.
+- DB queries stay language-neutral (and shared in the cache); names are translated after reading. API routes
+  (search, watchlist, CSV) read the cookie, and ⌘K search matches both the translated and the English name.
+- Dates use each language's month names; prices keep Latin digits and Indian grouping (₹1,00,000).
+- Indian scripts use Noto Sans (Devanagari, Gujarati, Tamil or Telugu), loaded only for the active language.
 
 ## Scripts
 
@@ -132,9 +153,10 @@ Pages never call data.gov.in. All reads go through `lib/queries.ts`, cached with
 - Dashboard: KPIs, cascading State → District → Market filters, commodity search, category and date
   filters, server-side sorted / searched / paginated price table (TanStack Table), column visibility,
   ₹/quintal · ₹/kg · ₹/ton toggle, top gainers / losers, price trend (7D / 30D / 90D / 1Y, modal with
-  min–max band), state comparison chart.
+  min–max band), state comparison (average modal dot on each state's min–max range, against the India average).
 - Detail pages with summary (per kg and per quintal), history chart and table, related links,
   data-driven FAQ with FAQPage JSON-LD, breadcrumbs with BreadcrumbList JSON-LD, `sitemap.xml`, `robots.txt`.
 - Watchlist (localStorage), CSV export, ⌘K / Ctrl+K global search.
 - Light / dark / system themes; colors validated for contrast and colour-blind separation in both.
 - Indian number formatting (₹1,00,000), dates as “14 Dec 2026”, times in IST.
+- Six languages (see [Languages](#languages)).

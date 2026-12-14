@@ -26,13 +26,15 @@ import { UnitToggle } from "@/components/price/unit-toggle";
 import { useUnit } from "@/components/price/use-unit";
 import { StarButton } from "@/components/watchlist/star-button";
 import { useQueryNav } from "@/components/dashboard/filter-bar";
-import { formatDate, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
+import { useI18n } from "@/components/i18n/i18n-provider";
+import type { Translator } from "@/lib/i18n/translator";
 import type { PriceFilters, PriceQuery, PriceRow } from "@/lib/queries-types";
 import { cn } from "@/lib/utils";
 
 const marketHref = (r: PriceRow) => `/market/${r.stateSlug}/${r.districtSlug}/${r.marketSlug}`;
 
-type ColMeta = { label: string; numeric?: boolean; fixed?: boolean };
+type ColMeta = { label: (t: Translator) => string; numeric?: boolean; fixed?: boolean };
 const features = tableFeatures({ columnVisibilityFeature, columnMeta: {} as ColMeta });
 const helper = createColumnHelper<typeof features, PriceRow>();
 const variety = (r: PriceRow) =>
@@ -44,12 +46,12 @@ const watchItem = (r: PriceRow) => ({
 });
 
 const COLUMNS = helper.columns([
-  helper.display({ id: "watch", meta: { label: "Watch", fixed: true }, cell: ({ row }) => <StarButton item={watchItem(row.original)} /> }),
-  helper.display({ id: "state", meta: { label: "State" }, cell: ({ row }) => row.original.state }),
-  helper.display({ id: "district", meta: { label: "District" }, cell: ({ row }) => row.original.district }),
+  helper.display({ id: "watch", meta: { label: (t) => t.m.common.watch, fixed: true }, cell: ({ row }) => <StarButton item={watchItem(row.original)} /> }),
+  helper.display({ id: "state", meta: { label: (t) => t.m.common.state }, cell: ({ row }) => row.original.state }),
+  helper.display({ id: "district", meta: { label: (t) => t.m.common.district }, cell: ({ row }) => row.original.district }),
   helper.display({
     id: "market",
-    meta: { label: "Market" },
+    meta: { label: (t) => t.m.common.market },
     cell: ({ row }) => (
       <Link href={marketHref(row.original)} className="font-medium hover:text-primary hover:underline">
         {row.original.market}
@@ -58,7 +60,7 @@ const COLUMNS = helper.columns([
   }),
   helper.display({
     id: "commodity",
-    meta: { label: "Commodity" },
+    meta: { label: (t) => t.m.common.commodity },
     cell: ({ row }) => (
       <Link href={`${marketHref(row.original)}/${row.original.commoditySlug}`} className="hover:text-primary hover:underline">
         {row.original.commodity}
@@ -67,31 +69,41 @@ const COLUMNS = helper.columns([
   }),
   helper.display({
     id: "variety",
-    meta: { label: "Variety" },
+    meta: { label: (t) => t.m.common.variety },
     cell: ({ row }) => <span className="text-muted-foreground">{variety(row.original)}</span>,
   }),
-  helper.display({ id: "min", meta: { label: "Min", numeric: true }, cell: ({ row }) => <Price value={row.original.min} /> }),
+  helper.display({ id: "min", meta: { label: (t) => t.m.common.min, numeric: true }, cell: ({ row }) => <Price value={row.original.min} /> }),
   helper.display({
     id: "modal",
-    meta: { label: "Modal", numeric: true },
+    meta: { label: (t) => t.m.common.modal, numeric: true },
     cell: ({ row }) => <Price value={row.original.modal} className="font-semibold" />,
   }),
-  helper.display({ id: "max", meta: { label: "Max", numeric: true }, cell: ({ row }) => <Price value={row.original.max} /> }),
+  helper.display({ id: "max", meta: { label: (t) => t.m.common.max, numeric: true }, cell: ({ row }) => <Price value={row.original.max} /> }),
   helper.display({
     id: "change",
-    meta: { label: "Change", numeric: true },
-    cell: ({ row }) => (
-      <span title={row.original.prevDate ? `vs ${formatDate(row.original.prevDate)}` : undefined}>
-        <Change pct={row.original.changePct} />
-      </span>
-    ),
+    meta: { label: (t) => t.m.common.change, numeric: true },
+    cell: ({ row }) => <ChangeCell row={row.original} />,
   }),
   helper.display({
     id: "date",
-    meta: { label: "Date" },
-    cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{formatDate(row.original.date)}</span>,
+    meta: { label: (t) => t.m.common.date },
+    cell: ({ row }) => <DateCell date={row.original.date} />,
   }),
 ]);
+
+function ChangeCell({ row }: { row: PriceRow }) {
+  const t = useI18n();
+  return (
+    <span title={row.prevDate ? t.f(t.m.table.versus, { date: t.date(row.prevDate) }) : undefined}>
+      <Change pct={row.changePct} />
+    </span>
+  );
+}
+
+function DateCell({ date }: { date: string }) {
+  const t = useI18n();
+  return <span className="whitespace-nowrap tabular-nums">{t.date(date)}</span>;
+}
 
 const VIS_KEY = "mandi:price-table-columns";
 
@@ -106,6 +118,8 @@ export function PriceTable({
   emptyMessage?: string;
 }) {
   const hideState = hide.includes("state");
+  const t = useI18n();
+  const { m } = t;
   const { nav, pending } = useQueryNav(query);
   const [search, setSearch] = useState(query.q ?? "");
   const [visibility, setVisibility] = useState<ColumnVisibilityState>({});
@@ -180,8 +194,8 @@ export function PriceTable({
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search market, commodity, variety…"
-            aria-label="Search table"
+            placeholder={m.table.search}
+            aria-label={m.table.searchLabel}
             className="h-9 pl-8"
           />
         </div>
@@ -190,7 +204,7 @@ export function PriceTable({
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="hidden h-8 md:inline-flex" />}>
               <Columns3 className="size-4" />
-              <span className="hidden sm:inline">Columns</span>
+              <span className="hidden sm:inline">{m.table.columns}</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
               {table.getAllLeafColumns().filter((c) => !hide.includes(c.id) && !c.columnDef.meta?.fixed).map((c) => (
@@ -199,14 +213,14 @@ export function PriceTable({
                   checked={c.getIsVisible()}
                   onCheckedChange={(v) => c.toggleVisibility(!!v)}
                 >
-                  {c.columnDef.meta?.label}
+                  {c.columnDef.meta?.label(t)}
                 </DropdownMenuCheckboxItem>
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
           <Button variant="outline" size="sm" className="h-8" render={<a href={exportHref} download />} nativeButton={false}>
             <Download className="size-4" />
-            <span className="hidden sm:inline">CSV</span>
+            <span className="hidden sm:inline">{m.table.csv}</span>
           </Button>
         </div>
       </div>
@@ -235,7 +249,7 @@ export function PriceTable({
           </li>
         )) : (
           <li className="p-8 text-center text-sm text-muted-foreground">
-            {query.q ? `No prices match “${query.q}”.` : (emptyMessage ?? "No data reported for this selection.")}
+            {query.q ? t.f(m.table.noMatch, { q: query.q }) : (emptyMessage ?? m.table.noData)}
           </li>
         )}
       </ul>
@@ -247,7 +261,7 @@ export function PriceTable({
               <TableRow key={hg.id} className="hover:bg-transparent">
                 {hg.headers.map((h) => {
                   const meta = h.column.columnDef.meta;
-                  if (meta?.fixed) return <TableHead key={h.id} className="w-10"><span className="sr-only">{meta.label}</span></TableHead>;
+                  if (meta?.fixed) return <TableHead key={h.id} className="w-10"><span className="sr-only">{meta.label(t)}</span></TableHead>;
                   const active = sortKey === h.column.id;
                   const Icon = active ? (dir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
                   return (
@@ -265,7 +279,7 @@ export function PriceTable({
                           meta?.numeric && "flex-row-reverse",
                         )}
                       >
-                        {meta?.label}
+                        {meta?.label(t)}
                         <Icon className={cn("size-3.5", !active && "opacity-40")} />
                       </button>
                     </TableHead>
@@ -291,7 +305,7 @@ export function PriceTable({
             ) : (
               <TableRow className="hover:bg-transparent">
                 <TableCell colSpan={table.getVisibleLeafColumns().length} className="h-32 text-center text-muted-foreground">
-                  {query.q ? `No prices match “${query.q}”.` : (emptyMessage ?? "No data reported for this selection.")}
+                  {query.q ? t.f(m.table.noMatch, { q: query.q }) : (emptyMessage ?? m.table.noData)}
                 </TableCell>
               </TableRow>
             )}
@@ -301,29 +315,29 @@ export function PriceTable({
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
         <p className="tabular-nums">
-          {total ? `${formatNumber(from)}–${formatNumber(to)} of ${formatNumber(total)} prices` : "0 prices"}
+          {total ? t.f(m.table.range, { from: formatNumber(from), to: formatNumber(to), total: formatNumber(total) }) : m.table.zero}
         </p>
         <div className="flex items-center gap-2">
           <Select
-            items={{ "25": "25 / page", "50": "50 / page", "100": "100 / page" }}
+            items={Object.fromEntries([25, 50, 100].map((n) => [String(n), t.f(m.table.perPage, { n })]))}
             value={String(pageSize)}
             onValueChange={(v) => nav({ pageSize: Number(v) })}
           >
-            <SelectTrigger size="sm" aria-label="Rows per page" className="w-28">
+            <SelectTrigger size="sm" aria-label={m.table.rowsPerPage} className="w-28">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {[25, 50, 100].map((n) => (
-                <SelectItem key={n} value={String(n)}>{n} / page</SelectItem>
+                <SelectItem key={n} value={String(n)}>{t.f(m.table.perPage, { n })}</SelectItem>
               ))}
             </SelectContent>
           </Select>
-          <span className="tabular-nums">Page {page} of {pageCount}</span>
-          <Button variant="outline" size="icon-sm" aria-label="Previous page" disabled={page <= 1}
+          <span className="tabular-nums">{t.f(m.table.pageOf, { page, count: pageCount })}</span>
+          <Button variant="outline" size="icon-sm" aria-label={m.table.previous} disabled={page <= 1}
             onClick={() => nav({ page: page - 1 })}>
             <ChevronLeft className="size-4" />
           </Button>
-          <Button variant="outline" size="icon-sm" aria-label="Next page" disabled={page >= pageCount}
+          <Button variant="outline" size="icon-sm" aria-label={m.table.next} disabled={page >= pageCount}
             onClick={() => nav({ page: page + 1 })}>
             <ChevronRight className="size-4" />
           </Button>

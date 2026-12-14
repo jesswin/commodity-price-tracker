@@ -1,13 +1,13 @@
 import { LayoutDashboard, Map, Wheat, Store, Star, type LucideIcon } from "lucide-react";
 
-export type NavItem = { title: string; href: string; icon: LucideIcon };
+export type NavKey = "dashboard" | "states" | "commodities" | "markets" | "watchlist";
+export type NavItem = { key: NavKey; href: string; icon: LucideIcon };
 
+/** Titles come from messages.nav[key]. */
 export const NAV_ITEMS: NavItem[] = [
-  { title: "Dashboard", href: "/", icon: LayoutDashboard },
-  { title: "States", href: "/states", icon: Map },
-  { title: "Commodities", href: "/commodities", icon: Wheat },
-  { title: "Markets", href: "/markets", icon: Store },
-  { title: "Watchlist", href: "/watchlist", icon: Star },
+  { key: "dashboard", href: "/", icon: LayoutDashboard },
+  { key: "states", href: "/states", icon: Map },
+  { key: "commodities", href: "/commodities", icon: Wheat },
+  { key: "markets", href: "/markets", icon: Store },
+  { key: "watchlist", href: "/watchlist", icon: Star },
 ];
-
-export const SITE_NAME = "Mandi Bhav";

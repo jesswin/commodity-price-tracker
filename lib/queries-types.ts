@@ -97,7 +97,8 @@ export type WatchPrice = WatchKey & {
 };
 
 export type SearchIndex = {
-  states: Option[];
+  /** `alt` is the English name when `name` is translated, so search matches either. */
+  states: (Option & { alt?: string })[];
   markets: { slug: string; name: string; href: string; sub: string }[];
-  commodities: (Option & { category: string })[];
+  commodities: (Option & { category: string; alt?: string })[];
 };

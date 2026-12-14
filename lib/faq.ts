@@ -1,69 +1,72 @@
-import { formatDate, formatNumber, formatPrice } from "./format";
+import { formatPrice } from "./format";
+import type { ServerTranslator } from "./i18n/server-translator";
 import type { Summary } from "./queries-types";
 import type { Faq } from "@/components/seo/faq";
 
-const triple = (q: number) => `${formatPrice(q, "quintal")} per quintal (${formatPrice(q, "kg")} per kg, ${formatPrice(q, "ton")} per ton)`;
+// FAQs are built only from real data. `commodity` and `place` arrive already translated; names inside the
+// summary (highest/lowest) are translated here. Market and district names stay as AGMARKNET publishes them.
 
-/** FAQ for one commodity within a place ("Gujarat", "Gondal APMC", "India"). Built only from real data. */
-export function commodityFaq(commodity: string, place: string, s: Summary): Faq[] {
+function triple(t: ServerTranslator, q: number) {
+  return t.f(t.m.faq.triple, { quintal: formatPrice(q, "quintal"), kg: formatPrice(q, "kg"), ton: formatPrice(q, "ton") });
+}
+
+/** FAQ for one commodity within a place ("Gujarat", "Gondal APMC", "India"). */
+export function commodityFaq(t: ServerTranslator, commodity: string, place: string, s: Summary): Faq[] {
   if (!s.date || s.avgModal === null || s.minPrice === null || s.maxPrice === null) return [];
-  const day = formatDate(s.date);
+  const { faq } = t.m;
+  const date = t.date(s.date);
+  const v = { commodity, place, date };
   const faqs: Faq[] = [
     {
-      q: `What is the price of ${commodity} in ${place} today?`,
-      a: `On ${day}, the average modal price of ${commodity} in ${place} was ${triple(s.avgModal)}, across ${formatNumber(s.rows)} price report${s.rows === 1 ? "" : "s"} from ${formatNumber(s.markets)} market${s.markets === 1 ? "" : "s"}. Prices ranged from ${formatPrice(s.minPrice)} to ${formatPrice(s.maxPrice)} per quintal.`,
+      q: t.f(faq.priceQ, v),
+      a: t.f(faq.priceA, {
+        ...v, triple: triple(t, s.avgModal), reports: t.p(faq.reports, s.rows), markets: t.p(t.m.common.marketsCount, s.markets),
+        min: formatPrice(s.minPrice), max: formatPrice(s.maxPrice),
+      }),
     },
   ];
   if (s.highest && s.markets > 1) {
-    faqs.push({
-      q: `Which market has the highest ${commodity} price in ${place}?`,
-      a: `${s.highest.market} (${s.highest.district}, ${s.highest.state}) reported the highest modal price on ${day}: ${triple(s.highest.price)}.`,
-    });
+    const h = s.highest;
+    faqs.push({ q: t.f(faq.highestQ, v), a: t.f(faq.highestA, { ...v, market: h.market, district: h.district, state: t.state(h.state), triple: triple(t, h.price) }) });
   }
   if (s.lowest && s.markets > 1) {
-    faqs.push({
-      q: `Which market has the lowest ${commodity} price in ${place}?`,
-      a: `${s.lowest.market} (${s.lowest.district}, ${s.lowest.state}) reported the lowest modal price on ${day}: ${triple(s.lowest.price)}.`,
-    });
+    const l = s.lowest;
+    faqs.push({ q: t.f(faq.lowestQ, v), a: t.f(faq.lowestA, { ...v, market: l.market, district: l.district, state: t.state(l.state), triple: triple(t, l.price) }) });
   }
   faqs.push(
     {
-      q: `What is the price of ${commodity} per kg in ${place}?`,
-      a: `The average modal price on ${day} works out to ${formatPrice(s.avgModal, "kg")} per kg, with a range of ${formatPrice(s.minPrice, "kg")} to ${formatPrice(s.maxPrice, "kg")} per kg. Mandi prices are quoted per quintal (100 kg).`,
+      q: t.f(faq.perKgQ, v),
+      a: t.f(faq.perKgA, { ...v, avg: formatPrice(s.avgModal, "kg"), min: formatPrice(s.minPrice, "kg"), max: formatPrice(s.maxPrice, "kg") }),
     },
-    {
-      q: `What is the price of ${commodity} per ton in ${place}?`,
-      a: `The average modal price on ${day} works out to ${formatPrice(s.avgModal, "ton")} per ton (1 ton = 10 quintals).`,
-    },
+    { q: t.f(faq.perTonQ, v), a: t.f(faq.perTonA, { ...v, avg: formatPrice(s.avgModal, "ton") }) },
   );
   return faqs;
 }
 
 /** FAQ for a place with many commodities (a state or a market). */
-export function placeFaq(place: string, s: Summary): Faq[] {
+export function placeFaq(t: ServerTranslator, place: string, s: Summary): Faq[] {
   if (!s.date || !s.rows) return [];
-  const day = formatDate(s.date);
+  const { faq, common } = t.m;
+  const date = t.date(s.date);
+  const v = { place, date };
   const faqs: Faq[] = [
     {
-      q: `How many commodities were traded in ${place} today?`,
-      a: `${formatNumber(s.commodities)} commodit${s.commodities === 1 ? "y was" : "ies were"} reported from ${formatNumber(s.markets)} market${s.markets === 1 ? "" : "s"} in ${place} on ${day}, in ${formatNumber(s.rows)} price reports.`,
+      q: t.f(faq.countQ, v),
+      a: t.f(faq.countA, {
+        ...v, commodities: t.p(common.commoditiesCount, s.commodities), markets: t.p(common.marketsCount, s.markets),
+        reports: t.p(faq.reports, s.rows),
+      }),
     },
   ];
   if (s.highest) {
-    faqs.push({
-      q: `What was the highest mandi price in ${place} today?`,
-      a: `${s.highest.commodity} at ${s.highest.market} had the highest modal price on ${day}: ${triple(s.highest.price)}.`,
-    });
+    const h = s.highest;
+    faqs.push({ q: t.f(faq.placeHighQ, v), a: t.f(faq.placeHighA, { ...v, commodity: t.commodity(h.commodity), market: h.market, triple: triple(t, h.price) }) });
   }
   if (s.lowest) {
-    faqs.push({
-      q: `What was the lowest mandi price in ${place} today?`,
-      a: `${s.lowest.commodity} at ${s.lowest.market} had the lowest modal price on ${day}: ${triple(s.lowest.price)}.`,
-    });
+    const l = s.lowest;
+    faqs.push({ q: t.f(faq.placeLowQ, v), a: t.f(faq.placeLowA, { ...v, commodity: t.commodity(l.commodity), market: l.market, triple: triple(t, l.price) }) });
   }
-  faqs.push({
-    q: "What do min, max and modal price mean?",
-    a: "Min and max are the lowest and highest prices paid at the mandi that day. The modal price is the price at which most of the produce was traded. All are in ₹ per quintal (100 kg).",
-  });
+  faqs.push({ q: faq.termsQ, a: faq.termsA });
   return faqs;
 }
+

@@ -9,12 +9,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Price } from "@/components/price/price";
 import { Change } from "@/components/price/change";
 import { UnitToggle } from "@/components/price/unit-toggle";
-import { formatDate } from "@/lib/format";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import type { WatchPrice } from "@/lib/queries-types";
 import { useWatchlist, watchId } from "@/lib/watchlist";
 
 export function WatchlistView() {
   const { items, remove } = useWatchlist();
+  const t = useI18n();
+  const { m } = t;
   const [prices, setPrices] = useState<Map<string, WatchPrice> | null>(null);
   const [error, setError] = useState(false);
   const key = items.map(watchId).join("|");
@@ -22,6 +24,7 @@ export function WatchlistView() {
   useEffect(() => {
     if (!items.length) return;
     const ctrl = new AbortController();
+    // The language is part of the request (cookie), so re-fetch when it changes.
     fetch("/api/watchlist", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -42,11 +45,11 @@ export function WatchlistView() {
     return (
       <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed px-6 py-16 text-center">
         <Star className="size-6 text-muted-foreground" aria-hidden />
-        <p className="font-medium">Your watchlist is empty</p>
+        <p className="font-medium">{m.watchlist.emptyTitle}</p>
         <p className="max-w-sm text-sm text-muted-foreground">
-          Tap the star next to any commodity in a price table to follow it here. Your list is saved in this browser only.
+          {m.watchlist.emptyBody}
         </p>
-        <Button className="mt-2" render={<Link href="/" />} nativeButton={false}>Browse prices</Button>
+        <Button className="mt-2" render={<Link href="/" />} nativeButton={false}>{m.watchlist.browse}</Button>
       </div>
     );
   }
@@ -54,21 +57,21 @@ export function WatchlistView() {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">{items.length} item{items.length === 1 ? "" : "s"} · saved in this browser</p>
+        <p className="text-sm text-muted-foreground">{t.p(m.watchlist.count, items.length)}</p>
         <UnitToggle />
       </div>
-      {error && <p className="rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive">Couldn&apos;t load latest prices. Showing your saved list.</p>}
+      {error && <p className="rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive">{m.watchlist.loadError}</p>}
       <div className="rounded-lg border bg-card">
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead>Commodity</TableHead>
-              <TableHead>Market</TableHead>
-              <TableHead className="text-right">Modal</TableHead>
-              <TableHead className="hidden text-right sm:table-cell">Min – Max</TableHead>
-              <TableHead className="text-right">Change</TableHead>
-              <TableHead className="hidden md:table-cell">Last reported</TableHead>
-              <TableHead className="w-10"><span className="sr-only">Remove</span></TableHead>
+              <TableHead>{m.common.commodity}</TableHead>
+              <TableHead>{m.common.market}</TableHead>
+              <TableHead className="text-right">{m.common.modal}</TableHead>
+              <TableHead className="hidden text-right sm:table-cell">{m.common.minMax}</TableHead>
+              <TableHead className="text-right">{m.common.change}</TableHead>
+              <TableHead className="hidden md:table-cell">{m.watchlist.lastReported}</TableHead>
+              <TableHead className="w-10"><span className="sr-only">{m.watchlist.remove}</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -82,7 +85,7 @@ export function WatchlistView() {
                   </TableCell>
                   <TableCell className="py-2">
                     <span className="block">{p?.marketName ?? i.marketName}</span>
-                    <span className="text-xs text-muted-foreground">{i.place}</span>
+                    <span className="text-xs text-muted-foreground">{p ? `${p.districtName}, ${p.stateName}` : i.place}</span>
                   </TableCell>
                   {prices === null ? (
                     <TableCell colSpan={4}><Skeleton className="ml-auto h-4 w-32" /></TableCell>
@@ -91,13 +94,13 @@ export function WatchlistView() {
                       <TableCell className="text-right"><Price value={p.modal} className="font-semibold" /></TableCell>
                       <TableCell className="hidden text-right text-muted-foreground sm:table-cell"><Price value={p.min} /> – <Price value={p.max} /></TableCell>
                       <TableCell className="text-right"><Change pct={p.changePct} /></TableCell>
-                      <TableCell className="hidden whitespace-nowrap md:table-cell">{formatDate(p.date)}</TableCell>
+                      <TableCell className="hidden whitespace-nowrap md:table-cell">{t.date(p.date)}</TableCell>
                     </>
                   ) : (
-                    <TableCell colSpan={4} className="text-right text-sm text-muted-foreground">No data reported for this market yet</TableCell>
+                    <TableCell colSpan={4} className="text-right text-sm text-muted-foreground">{m.watchlist.noData}</TableCell>
                   )}
                   <TableCell className="py-0">
-                    <Button variant="ghost" size="icon-sm" aria-label={`Remove ${i.commodityName} at ${i.marketName}`} onClick={() => remove(i)}>
+                    <Button variant="ghost" size="icon-sm" aria-label={t.f(m.watchlist.removeItem, { commodity: p?.commodityName ?? i.commodityName, market: i.marketName })} onClick={() => remove(i)}>
                       <Trash2 className="size-4 text-muted-foreground" />
                     </Button>
                   </TableCell>

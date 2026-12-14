@@ -13,6 +13,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { NAV_ITEMS } from "@/lib/nav";
 import type { SearchIndex } from "@/lib/queries-types";
 
@@ -36,6 +37,7 @@ export function CommandMenu() {
   const [index, setIndex] = useState<SearchIndex | null>(null);
   const [failed, setFailed] = useState(false);
   const router = useRouter();
+  const { m } = useI18n();
 
   useEffect(() => {
     if (!open || index) return;
@@ -69,44 +71,44 @@ export function CommandMenu() {
         className="h-9 w-full justify-start gap-2 text-muted-foreground sm:w-64"
       >
         <Search className="size-4" />
-        <span className="truncate">Search mandis, crops…</span>
+        <span className="truncate">{m.header.search}</span>
         <kbd className="ml-auto hidden rounded border bg-muted px-1.5 font-mono text-[10px] sm:inline-block">
           ⌘K
         </kbd>
       </Button>
-      <CommandDialog open={open} onOpenChange={setOpen} title="Search" description="Search states, markets and commodities">
+      <CommandDialog open={open} onOpenChange={setOpen} title={m.header.searchTitle} description={m.header.searchDescription}>
         <Command filter={nameFilter}>
-          <CommandInput placeholder="Search states, markets, commodities…" />
+          <CommandInput placeholder={m.header.searchPlaceholder} />
           <CommandList>
-            <CommandEmpty>{index || failed ? "No results found." : "Loading…"}</CommandEmpty>
-            <CommandGroup heading="Pages">
+            <CommandEmpty>{index || failed ? m.header.noResults : m.header.loading}</CommandEmpty>
+            <CommandGroup heading={m.header.pages}>
               {NAV_ITEMS.map((item) => (
-                <CommandItem key={item.href} onSelect={() => go(item.href)}>
+                <CommandItem key={item.href} value={`page ${m.nav[item.key]} ${item.key}`} onSelect={() => go(item.href)}>
                   <item.icon className="size-4" />
-                  {item.title}
+                  {m.nav[item.key]}
                 </CommandItem>
               ))}
             </CommandGroup>
           {index && (
             <>
-              <CommandGroup heading="Commodities">
+              <CommandGroup heading={m.nav.commodities}>
                 {index.commodities.map((c) => (
-                  <CommandItem key={c.slug} value={`commodity ${c.name} ${c.category}`} onSelect={() => go(`/commodity/${c.slug}`)}>
+                  <CommandItem key={c.slug} value={`commodity ${c.name} ${c.alt ?? ""} ${c.category}`} onSelect={() => go(`/commodity/${c.slug}`)}>
                     <Wheat className="size-4" />
                     <span className="truncate">{c.name}</span>
                     <span className="ml-auto text-xs text-muted-foreground">{c.category}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
-              <CommandGroup heading="States">
+              <CommandGroup heading={m.nav.states}>
                 {index.states.map((st) => (
-                  <CommandItem key={st.slug} value={`state ${st.name}`} onSelect={() => go(`/prices/${st.slug}`)}>
+                  <CommandItem key={st.slug} value={`state ${st.name} ${st.alt ?? ""}`} onSelect={() => go(`/prices/${st.slug}`)}>
                     <MapIcon className="size-4" />
                     {st.name}
                   </CommandItem>
                 ))}
               </CommandGroup>
-              <CommandGroup heading="Markets">
+              <CommandGroup heading={m.nav.markets}>
                 {index.markets.map((m) => (
                   <CommandItem key={m.href} value={`market ${m.name} ${m.sub}`} onSelect={() => go(m.href)}>
                     <Store className="size-4" />
