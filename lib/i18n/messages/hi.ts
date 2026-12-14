@@ -8,7 +8,7 @@ const hi: Messages = {
     defaultTitle: "मंडी भाव: पूरे भारत के रोज़ाना मंडी भाव",
     description: "भारत के हर राज्य, ज़िले और मंडी में हर जिंस के आज के थोक APMC मंडी भाव। डेटा AGMARKNET से।",
   },
-  nav: { dashboard: "डैशबोर्ड", states: "राज्य", commodities: "जिंसें", markets: "मंडियाँ", watchlist: "वॉचलिस्ट" },
+  nav: { dashboard: "होम", states: "राज्य", commodities: "जिंसें", markets: "मंडियाँ", watchlist: "वॉचलिस्ट" },
   header: {
     search: "मंडी, फ़सल खोजें…",
     searchTitle: "खोजें",
@@ -204,6 +204,10 @@ const hi: Messages = {
     markets: "{count} मंडी",
   },
   marketsPage: {
+    find: "मंडी या ज़िला खोजें…",
+    busiest: "आज की सबसे व्यस्त मंडियाँ",
+    noMatch: "“{q}” से कोई मंडी नहीं मिली।",
+    pickState: "सभी मंडियाँ देखने के लिए राज्य चुनें।",
     metaTitle: "भारत की APMC मंडियाँ",
     metaDescription: "भाव वाली हर APMC मंडी, राज्य और ज़िले के अनुसार।",
     description: "राज्य और ज़िले के अनुसार APMC मंडियाँ। धुंधली मंडियों ने आज भाव नहीं दिया।",

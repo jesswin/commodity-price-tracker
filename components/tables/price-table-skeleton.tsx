@@ -8,10 +8,10 @@ export function PriceTableSkeleton({ rows = 8 }: { rows?: number }) {
   return (
     <div className="space-y-3" aria-busy aria-label={m.common.loading}>
       <div className="flex gap-2"><Skeleton className="h-9 w-full max-w-xs" /><Skeleton className="h-9 w-32" /><Skeleton className="ml-auto h-8 w-28" /></div>
-      <div className="divide-y rounded-xl border bg-card">
+      <div className="divide-y rounded-3xl border bg-card">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex items-center gap-3 px-3 py-2.5 sm:px-4">
-            <Skeleton className="size-10 rounded-full" />
+            <Skeleton className="size-11 rounded-2xl" />
             <div className="flex-1 space-y-1.5"><Skeleton className="h-4 w-32" /><Skeleton className="h-3 w-48 max-w-full" /></div>
             <div className="space-y-1.5"><Skeleton className="ml-auto h-4 w-20" /><Skeleton className="h-3 w-24" /></div>
           </div>

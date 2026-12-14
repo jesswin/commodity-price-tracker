@@ -86,7 +86,23 @@ const BY_CATEGORY: Record<string, string> = {
   Other: "seedling",
 };
 
+/** Every picture we ship, so a picture name (e.g. "sheaf-of-rice") can be passed where a slug is expected. */
+const PICTURES = new Set([...Object.values(BY_SLUG), ...Object.values(BY_CATEGORY)]);
+
 /** Public path of the commodity's picture. */
 export function produceImage(slug: string, category?: string): string {
-  return `/img/produce/${BY_SLUG[slug] ?? BY_CATEGORY[category ?? ""] ?? "seedling"}.png`;
+  const own = BY_SLUG[slug] ?? (PICTURES.has(slug) ? slug : undefined);
+  return `/img/produce/${own ?? BY_CATEGORY[category ?? ""] ?? "seedling"}.png`;
 }
+
+/** Soft background per category, so lists read like a colourful market stall rather than a spreadsheet. */
+export const CATEGORY_TINT: Record<string, string> = {
+  Vegetables: "bg-lime-100 dark:bg-lime-300/15",
+  Fruits: "bg-rose-100 dark:bg-rose-300/15",
+  Cereals: "bg-amber-100 dark:bg-amber-300/15",
+  Pulses: "bg-orange-100 dark:bg-orange-300/15",
+  Oilseeds: "bg-yellow-100 dark:bg-yellow-300/15",
+  Spices: "bg-red-100 dark:bg-red-300/15",
+  Other: "bg-sky-100 dark:bg-sky-300/15",
+};
+export const tint = (category?: string) => CATEGORY_TINT[category ?? ""] ?? CATEGORY_TINT.Other;

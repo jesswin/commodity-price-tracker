@@ -15,7 +15,7 @@ export default async function Page() {
     <div className="space-y-6">
       <div className="space-y-3">
         <Breadcrumbs items={[{ name: m.watchlist.title }]} />
-        <PageHeader title={m.watchlist.title} description={m.watchlist.description} />
+        <PageHeader emoji="red-apple" title={m.watchlist.title} description={m.watchlist.description} />
       </div>
       <WatchlistView />
     </div>

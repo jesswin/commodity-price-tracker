@@ -9,7 +9,7 @@ const en = {
     defaultTitle: "Mandi Bhav: Daily Mandi Prices Across India",
     description: "Today's wholesale APMC mandi prices for every commodity, state, district and market in India. Data from AGMARKNET.",
   },
-  nav: { dashboard: "Dashboard", states: "States", commodities: "Commodities", markets: "Markets", watchlist: "Watchlist" },
+  nav: { dashboard: "Home", states: "States", commodities: "Commodities", markets: "Markets", watchlist: "Watchlist" },
   header: {
     search: "Search mandis, crops…",
     searchTitle: "Search",
@@ -205,6 +205,10 @@ const en = {
     markets: "{count} mkts",
   },
   marketsPage: {
+    find: "Find a market or district…",
+    busiest: "Busiest markets today",
+    noMatch: "No market matches “{q}”.",
+    pickState: "Pick a state to see all its markets.",
     metaTitle: "APMC Mandis in India",
     metaDescription: "Every APMC mandi with prices, grouped by state and district.",
     description: "APMC mandis grouped by state and district. Greyed-out markets haven't reported today.",

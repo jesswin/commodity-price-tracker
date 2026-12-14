@@ -91,10 +91,11 @@ export function CommandMenu() {
       <Button
         variant="outline"
         onClick={() => setOpen(true)}
-        className="h-9 w-full justify-start gap-2 text-muted-foreground sm:w-64"
+        aria-label={m.header.search}
+        className="h-10 w-10 justify-center gap-2 rounded-full bg-card px-0 text-muted-foreground sm:w-64 sm:justify-start sm:px-4"
       >
         <Search className="size-4" />
-        <span className="truncate">{m.header.search}</span>
+        <span className="hidden truncate sm:inline">{m.header.search}</span>
         <kbd className="ml-auto hidden rounded border bg-muted px-1.5 font-mono text-[10px] sm:inline-block">
           ⌘K
         </kbd>

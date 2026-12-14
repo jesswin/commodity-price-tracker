@@ -8,7 +8,7 @@ const mr: Messages = {
     defaultTitle: "मंडी भाव: संपूर्ण भारतातील दररोजचे बाजारभाव",
     description: "भारतातील प्रत्येक राज्य, जिल्हा आणि बाजार समितीतील प्रत्येक शेतमालाचे आजचे घाऊक APMC बाजारभाव. माहिती AGMARKNET कडून.",
   },
-  nav: { dashboard: "डॅशबोर्ड", states: "राज्ये", commodities: "शेतमाल", markets: "बाजार समित्या", watchlist: "वॉचलिस्ट" },
+  nav: { dashboard: "मुख्यपृष्ठ", states: "राज्ये", commodities: "शेतमाल", markets: "बाजार समित्या", watchlist: "वॉचलिस्ट" },
   header: {
     search: "बाजार, पिके शोधा…",
     searchTitle: "शोधा",
@@ -204,6 +204,10 @@ const mr: Messages = {
     markets: "{count} बाजार",
   },
   marketsPage: {
+    find: "बाजार किंवा जिल्हा शोधा…",
+    busiest: "आजचे सर्वात व्यस्त बाजार",
+    noMatch: "“{q}” शी जुळणारा बाजार नाही.",
+    pickState: "सर्व बाजार पाहण्यासाठी राज्य निवडा.",
     metaTitle: "भारतातील APMC बाजार समित्या",
     metaDescription: "भाव असलेली प्रत्येक APMC बाजार समिती, राज्य आणि जिल्ह्यानुसार.",
     description: "राज्य आणि जिल्ह्यानुसार APMC बाजार समित्या. फिकट दिसणाऱ्या बाजारांनी आज भाव कळवलेले नाहीत.",

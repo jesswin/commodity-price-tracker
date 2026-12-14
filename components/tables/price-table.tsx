@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Price } from "@/components/price/price";
 import { Change } from "@/components/price/change";
-import { ProduceImage } from "@/components/price/produce-image";
+import { ProduceTile } from "@/components/price/produce-image";
 import { UnitToggle } from "@/components/price/unit-toggle";
 import { useUnit } from "@/components/price/use-unit";
 import { StarButton } from "@/components/watchlist/star-button";
@@ -92,16 +92,16 @@ export function PriceTable({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 basis-full sm:max-w-xs sm:flex-1 sm:basis-auto">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={m.table.search}
-            aria-label={m.table.searchLabel} className="h-9 pl-8" />
+            aria-label={m.table.searchLabel} className="h-10 rounded-full bg-card pl-9 shadow-sm" />
         </div>
         <Select
           items={Object.fromEntries(options.map((k) => [k, m.list[k]]))}
           value={current}
           onValueChange={(v) => { if (v) nav({ ...SORTS[v as SortOption] }); }}
         >
-          <SelectTrigger aria-label={m.list.sort} className="h-9 w-auto min-w-0">
+          <SelectTrigger aria-label={m.list.sort} className="h-9 w-auto min-w-0 rounded-full bg-card font-semibold">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -117,7 +117,7 @@ export function PriceTable({
         </div>
       </div>
 
-      <ul className={cn("divide-y overflow-hidden rounded-xl border bg-card", pending && "opacity-60 transition-opacity")} aria-busy={pending}>
+      <ul className={cn("divide-y overflow-hidden rounded-3xl border bg-card", pending && "opacity-60 transition-opacity")} aria-busy={pending}>
         {rows.length ? rows.map((r) => {
           const title = sameCommodity ? r.variety : r.commodity;
           const detail = sameCommodity
@@ -127,11 +127,11 @@ export function PriceTable({
             .filter(Boolean).join(", ");
           return (
             <li key={r.id} className="group relative flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted/50 sm:px-4">
-              <ProduceImage slug={r.commoditySlug} category={r.category} size={40} className="size-9 sm:size-10" />
+              <ProduceTile slug={r.commoditySlug} category={r.category} className="size-11" />
               <div className="min-w-0 flex-1 md:grid md:grid-cols-2 md:items-center md:gap-4">
                 <div className="min-w-0">
                   <Link href={rowHref(r)} prefetch={false}
-                    className="block truncate font-medium after:absolute after:inset-0 group-hover:text-primary">
+                    className="block truncate font-bold after:absolute after:inset-0 group-hover:text-primary">
                     {title}
                   </Link>
                   {detail && <p className="truncate text-xs text-muted-foreground">{detail}</p>}
@@ -139,7 +139,7 @@ export function PriceTable({
                 {place && <p className="truncate text-xs text-muted-foreground md:text-sm">{place}</p>}
               </div>
               <div className="shrink-0 text-right">
-                <Price value={r.modal} className="block font-semibold" />
+                <Price value={r.modal} className="block font-display text-lg leading-tight font-bold" />
                 <p className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                   <Price value={r.min} /> – <Price value={r.max} />
                 </p>

@@ -10,7 +10,7 @@ export async function HistoryTable({ points }: { points: HistoryPoint[] }) {
   const { m } = t;
   const rows = points.map((p, i) => ({ ...p, change: i > 0 && points[i - 1].modal > 0 ? ((p.modal - points[i - 1].modal) / points[i - 1].modal) * 100 : null })).reverse();
   return (
-    <div className="max-h-[28rem] overflow-y-auto rounded-lg border bg-card">
+    <div className="max-h-[28rem] overflow-y-auto rounded-3xl border bg-card">
       <Table>
         <TableHeader className="sticky top-0 bg-card">
           <TableRow className="hover:bg-transparent">

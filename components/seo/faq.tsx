@@ -9,8 +9,8 @@ export async function FaqSection({ title, items }: { title?: string; items: Faq[
   const { m } = await getI18n();
   return (
     <section aria-labelledby="faq-heading" className="space-y-3">
-      <h2 id="faq-heading" className="text-lg font-semibold tracking-tight">{title ?? m.faq.title}</h2>
-      <div className="divide-y rounded-lg border bg-card">
+      <h2 id="faq-heading" className="font-display text-2xl font-bold tracking-tight">{title ?? m.faq.title}</h2>
+      <div className="divide-y rounded-3xl border bg-card">
         {items.map((f) => (
           <details key={f.q} className="group px-4 py-3 [&_summary::-webkit-details-marker]:hidden">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">

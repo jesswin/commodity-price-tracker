@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { Price } from "@/components/price/price";
-import { ProduceImage } from "@/components/price/produce-image";
+import { ProduceTile } from "@/components/price/produce-image";
 import { getI18n } from "@/lib/i18n/server";
 
 export type GroupRow = {
@@ -14,12 +14,16 @@ export type GroupRow = {
 export async function GroupTable({ rows, caption }: { rows: GroupRow[]; nameLabel?: string; caption?: string }) {
   const t = await getI18n();
   return (
-    <ul className="divide-y overflow-hidden rounded-xl border bg-card" aria-label={caption}>
+    <ul className="divide-y overflow-hidden rounded-3xl border bg-card" aria-label={caption}>
       {rows.map((r) => (
         <li key={r.key} className="group relative flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted/50 sm:px-4">
-          {r.produce && <ProduceImage slug={r.produce.slug} category={r.produce.category} size={40} className="size-9 sm:size-10" />}
+          {r.produce ? <ProduceTile slug={r.produce.slug} category={r.produce.category} className="size-11" /> : (
+            <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent font-display text-lg font-bold text-accent-foreground">
+              {[...r.name][0]}
+            </span>
+          )}
           <div className="min-w-0 flex-1">
-            <Link href={r.href} prefetch={false} className="block truncate font-medium after:absolute after:inset-0 group-hover:text-primary">
+            <Link href={r.href} prefetch={false} className="block truncate font-bold after:absolute after:inset-0 group-hover:text-primary">
               {r.name}
             </Link>
             <p className="truncate text-xs text-muted-foreground">
@@ -27,7 +31,7 @@ export async function GroupTable({ rows, caption }: { rows: GroupRow[]; nameLabe
             </p>
           </div>
           <div className="shrink-0 text-right">
-            <Price value={r.avgModal} className="block font-semibold" />
+            <Price value={r.avgModal} className="block font-display text-lg leading-tight font-bold" />
             <p className="text-xs whitespace-nowrap text-muted-foreground">
               <Price value={r.minPrice} /> – <Price value={r.maxPrice} />
             </p>

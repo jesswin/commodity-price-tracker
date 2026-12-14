@@ -3,7 +3,7 @@ import { TrendingDown, TrendingUp } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Change } from "@/components/price/change";
 import { Price } from "@/components/price/price";
-import { ProduceImage } from "@/components/price/produce-image";
+import { ProduceTile } from "@/components/price/produce-image";
 import { getI18n } from "@/lib/i18n/server";
 import { getMovers } from "@/lib/queries";
 import type { PriceFilters, PriceRow } from "@/lib/queries-types";
@@ -20,7 +20,7 @@ function MoverList({ title, rows, icon: Icon, empty, description }: { title: str
           <ol className="divide-y">
             {rows.map((r) => (
               <li key={r.id} className="flex items-center gap-3 py-2 text-sm">
-                <ProduceImage slug={r.commoditySlug} category={r.category} size={32} />
+                <ProduceTile slug={r.commoditySlug} category={r.category} className="size-10 rounded-xl" />
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/market/${r.stateSlug}/${r.districtSlug}/${r.marketSlug}/${r.commoditySlug}`}

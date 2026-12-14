@@ -8,7 +8,7 @@ const gu: Messages = {
     defaultTitle: "મંડી ભાવ: સમગ્ર ભારતના દૈનિક બજાર ભાવ",
     description: "ભારતના દરેક રાજ્ય, જિલ્લા અને યાર્ડમાં દરેક જણસના આજના જથ્થાબંધ APMC બજાર ભાવ. માહિતી AGMARKNET પરથી.",
   },
-  nav: { dashboard: "ડેશબોર્ડ", states: "રાજ્યો", commodities: "જણસો", markets: "માર્કેટ યાર્ડ", watchlist: "વોચલિસ્ટ" },
+  nav: { dashboard: "હોમ", states: "રાજ્યો", commodities: "જણસો", markets: "માર્કેટ યાર્ડ", watchlist: "વોચલિસ્ટ" },
   header: {
     search: "યાર્ડ, પાક શોધો…",
     searchTitle: "શોધો",
@@ -204,6 +204,10 @@ const gu: Messages = {
     markets: "{count} યાર્ડ",
   },
   marketsPage: {
+    find: "બજાર અથવા જિલ્લો શોધો…",
+    busiest: "આજનાં સૌથી વ્યસ્ત બજારો",
+    noMatch: "“{q}” સાથે કોઈ બજાર મળ્યું નથી.",
+    pickState: "બધાં બજારો જોવા માટે રાજ્ય પસંદ કરો.",
     metaTitle: "ભારતનાં APMC માર્કેટ યાર્ડ",
     metaDescription: "ભાવ ધરાવતું દરેક APMC યાર્ડ, રાજ્ય અને જિલ્લા પ્રમાણે.",
     description: "રાજ્ય અને જિલ્લા પ્રમાણે APMC યાર્ડ. ઝાંખાં દેખાતાં યાર્ડે આજે ભાવ આપ્યા નથી.",

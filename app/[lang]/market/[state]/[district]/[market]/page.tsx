@@ -40,7 +40,6 @@ async function MarketPrices({ params, searchParams }: Props) {
     getPrices({ ...query, state, district, market }),
     getMarketGroups({ state, district, date: query.date }),
   ]);
-  const base = `/market/${state}/${district}/${market}`;
   const v = { market: ref.market.name, district: ref.district.name, state: t.state(ref.state.name) };
   const rows = t.rows(prices.rows);
   return (
@@ -59,7 +58,7 @@ async function MarketPrices({ params, searchParams }: Props) {
         />
       </div>
       <section aria-labelledby="today" className="space-y-3">
-        <h2 id="today" className="text-lg font-semibold tracking-tight">{p.today}</h2>
+        <h2 id="today" className="font-display text-2xl font-bold tracking-tight">{p.today}</h2>
         <PriceTable rows={rows} total={prices.total} query={query} hide={["state", "district", "market"]} scope={{ state, district, market }}
           emptyMessage={p.empty} />
       </section>
@@ -67,11 +66,6 @@ async function MarketPrices({ params, searchParams }: Props) {
         title={t.f(p.otherMarkets, v)}
         items={nearby.filter((g) => g.slug !== market).map((g) => ({ href: `/market/${state}/${district}/${g.slug}`, label: g.name, sub: t.p(m.common.pricesCount, g.rows) }))}
         empty={t.f(p.otherMarketsEmpty, v)}
-      />
-      <LinkList
-        title={p.commodities}
-        items={[...new Map(rows.map((r) => [r.commoditySlug, r])).values()].map((r) => ({ href: `${base}/${r.commoditySlug}`, label: r.commodity }))}
-        empty={p.commoditiesEmpty}
       />
       <FaqSection items={placeFaq(t, v.market, summary)} />
     </div>

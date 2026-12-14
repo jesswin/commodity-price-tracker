@@ -8,17 +8,20 @@ export async function LinkList({ title, items, empty }: { title: string; items: 
   const { m } = await getI18n();
   return (
     <section className="space-y-2">
-      <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+      <h2 className="font-display text-xl font-bold tracking-tight">{title}</h2>
       {items.length ? (
-        <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="flex flex-wrap gap-2">
           {items.map((i) => (
-            <li key={i.href} className="border-b last:border-0 sm:[&:nth-last-child(-n+2)]:border-0 lg:[&:nth-last-child(-n+3)]:border-0">
-              <Link href={i.href} className="flex items-baseline justify-between gap-3 py-2 text-sm hover:text-primary">
+            <li key={i.href} className="max-w-full">
+              <Link href={i.href} prefetch={false}
+                className="inline-flex max-w-full items-center gap-2 rounded-full border bg-card py-1.5 pr-1.5 pl-4 text-sm font-semibold transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary">
                 <span className="min-w-0 truncate">
                   {i.label}
-                  {i.sub && <span className="ml-1.5 text-xs text-muted-foreground">{i.sub}</span>}
+                  {i.sub && <span className="ml-1.5 text-xs font-normal text-muted-foreground">{i.sub}</span>}
                 </span>
-                {i.price !== undefined && <span className="shrink-0 tabular-nums text-muted-foreground">{formatPrice(i.price)}</span>}
+                {i.price !== undefined
+                  ? <span className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground tabular-nums">{formatPrice(i.price)}</span>
+                  : <span className="pr-2.5" />}
               </Link>
             </li>
           ))}

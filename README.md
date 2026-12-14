@@ -163,7 +163,11 @@ English, Hindi, Marathi, Gujarati, Tamil and Telugu, picked from the language me
 - Detail pages with summary (per kg and per quintal), history chart and table, related links,
   data-driven FAQ with FAQPage JSON-LD, breadcrumbs with BreadcrumbList JSON-LD, `sitemap.xml`, `robots.txt`.
 - Watchlist (localStorage), CSV export, ⌘K / Ctrl+K global search.
-- Light / dark / system themes; colors validated for contrast and colour-blind separation in both.
+- A friendly, non-corporate look: cream paper, violet and marigold (green is kept for “price went up”), rounded
+  Baloo headings (with a matching Baloo face for Devanagari, Gujarati, Tamil and Telugu) over Nunito body text,
+  category-coloured tiles behind every crop picture, a top bar on desktop and an app-style tab bar on phones.
+- States page: a card per state with its most traded crops; Markets page: find any mandi, browse by state.
+- Light / dark / system themes.
 - Indian number formatting (₹1,00,000), dates as “14 Dec 2026”, times in IST.
 - Six languages (see [Languages](#languages)).
 - Crop pictures: [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 3D images (MIT licence,

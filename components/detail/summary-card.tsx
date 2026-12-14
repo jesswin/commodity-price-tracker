@@ -1,47 +1,48 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatPrice } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 import type { Messages } from "@/lib/i18n/messages/en";
 import type { Summary } from "@/lib/queries-types";
+import { cn } from "@/lib/utils";
 
-function Stat({ label, perQuintal, accent, m }: { label: string; perQuintal: number | null; accent?: boolean; m: Messages }) {
+function Stat({ label, perQuintal, className, m }: { label: string; perQuintal: number | null; className: string; m: Messages }) {
   return (
-    <div className="min-w-0 space-y-0.5">
-      <p className="text-xs font-medium text-muted-foreground uppercase">{label}<span className="normal-case sm:hidden"> {m.summary.perQuintal}</span></p>
+    <div className={cn("min-w-0 rounded-2xl px-3 py-3 sm:px-4 sm:py-4", className)}>
+      <p className="text-xs font-bold tracking-wide uppercase opacity-75">{label}</p>
       {perQuintal === null ? (
-        <p className="text-2xl font-semibold">—</p>
+        <p className="font-display text-2xl font-bold">—</p>
       ) : (
         <>
-          <p className={`text-xl font-semibold tracking-tight tabular-nums sm:text-2xl ${accent ? "text-primary" : ""}`}>
+          <p className="mt-0.5 truncate font-display text-xl leading-tight font-bold tabular-nums sm:text-3xl">
             {formatPrice(perQuintal, "quintal")}
-            <span className="ml-1 hidden text-xs font-normal text-muted-foreground sm:inline">{m.summary.perQuintal}</span>
+            <span className="ml-1 hidden font-sans text-xs font-semibold opacity-70 sm:inline">{m.summary.perQuintal}</span>
           </p>
-          <p className="text-sm text-muted-foreground tabular-nums">{formatPrice(perQuintal, "kg")}{m.summary.perKg}</p>
+          <p className="truncate text-xs font-semibold tabular-nums opacity-75 sm:text-sm">{formatPrice(perQuintal, "kg")}{m.summary.perKg}</p>
         </>
       )}
     </div>
   );
 }
 
-/** Today's min / average / max, in both per-quintal and per-kg (always both, independent of the unit toggle). */
+/** Today's low / average / high, in both per-quintal and per-kg (always both, independent of the unit toggle). */
 export async function SummaryCard({ title, summary }: { title: string; summary: Summary }) {
   const t = await getI18n();
   const { m } = t;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
-        <CardDescription>
+    <section className="space-y-3 rounded-3xl border bg-card p-4 sm:p-5">
+      <div>
+        <h2 className="font-display text-xl font-bold tracking-tight">{title}</h2>
+        <p className="text-sm text-muted-foreground">
           {summary.date
             ? t.f(m.summary.meta, { date: t.date(summary.date), markets: t.p(m.common.marketsCount, summary.markets), prices: t.p(m.common.pricesCount, summary.rows) })
             : m.common.noDataYet}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid grid-cols-3 gap-3 sm:gap-4">
-        <Stat m={m} label={m.common.min} perQuintal={summary.minPrice} />
-        <Stat m={m} label={m.common.avgModal} perQuintal={summary.avgModal} accent />
-        <Stat m={m} label={m.common.max} perQuintal={summary.maxPrice} />
-      </CardContent>
-    </Card>
+          <span className="sm:hidden"> · {m.summary.perQuintal}</span>
+        </p>
+      </div>
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <Stat m={m} label={m.common.min} perQuintal={summary.minPrice} className="bg-sky-100 text-sky-950 dark:bg-sky-300/15 dark:text-sky-100" />
+        <Stat m={m} label={m.common.avgModal} perQuintal={summary.avgModal} className="bg-primary text-primary-foreground shadow-lg shadow-primary/20" />
+        <Stat m={m} label={m.common.max} perQuintal={summary.maxPrice} className="bg-rose-100 text-rose-950 dark:bg-rose-300/15 dark:text-rose-100" />
+      </div>
+    </section>
   );
 }

@@ -336,6 +336,25 @@ export async function getStatesIndex(): Promise<StateIndexRow[]> {
 }
 
 
+/** Each state's most widely traded crops today (by number of markets), for the picture strip on state cards. */
+export async function getStateTopCrops(limit = 4): Promise<Record<string, { slug: string; category: string }[]>> {
+  "use cache";
+  tagged();
+  const date = await getLatestDate();
+  if (!date) return {};
+  const all = await rows<{ state: string; slug: string; category: string }>(sql`
+    select s.slug as state, c.slug, c.category
+    ${FROM_JOINED} where p.arrival_date = ${date}
+    group by s.slug, c.slug, c.category
+    order by s.slug, count(distinct p.market_id) desc, c.slug`);
+  const out: Record<string, { slug: string; category: string }[]> = {};
+  for (const r of all) {
+    const list = (out[r.state] ??= []);
+    if (list.length < limit) list.push({ slug: r.slug, category: r.category });
+  }
+  return out;
+}
+
 export async function getCommoditiesIndex(): Promise<CommodityIndexRow[]> {
   "use cache";
   tagged();

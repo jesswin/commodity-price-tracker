@@ -56,7 +56,7 @@ function FilterSelect({
       onValueChange={(v) => onChange(v && v !== ALL ? String(v) : undefined)}
       disabled={disabled}
     >
-      <SelectTrigger aria-label={label} className="h-9 w-full min-w-0 sm:w-44">
+      <SelectTrigger aria-label={label} className="h-10 w-full min-w-0 rounded-full bg-card px-4 font-semibold shadow-sm sm:w-48">
         <SelectValue />
       </SelectTrigger>
       <SelectContent className="max-h-80">
@@ -82,7 +82,7 @@ function CommodityCombobox({
       <PopoverTrigger
         render={
           <Button variant="outline" role="combobox" aria-expanded={open} aria-label={m.common.commodity}
-            className="h-9 w-full justify-between font-normal sm:w-52" />
+            className="h-10 w-full justify-between rounded-full bg-card px-4 font-semibold shadow-sm sm:w-56" />
         }
       >
         <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected?.name ?? m.filters.allCommodities}</span>
@@ -147,7 +147,7 @@ export function FilterBar({
       <FilterSelect label={m.common.state} allLabel={m.filters.allStates} value={query.state} options={options.states} onChange={set("state")} />
       <CommodityCombobox value={query.commodity} options={commodities} onChange={set("commodity")} />
       {!extraInUse && (
-        <Button variant="ghost" size="sm" className="h-9 justify-start text-muted-foreground sm:justify-center"
+        <Button variant="ghost" size="sm" className="h-10 justify-start rounded-full font-semibold text-muted-foreground sm:justify-center"
           aria-expanded={showMore} onClick={() => setMore(!showMore)}>
           <SlidersHorizontal className="size-4" /> {showMore ? m.filters.fewer : m.filters.more}
         </Button>
@@ -167,7 +167,7 @@ export function FilterBar({
         </>
       )}
       {active && (
-        <Button variant="ghost" size="sm" className="h-9 justify-start sm:justify-center"
+        <Button variant="ghost" size="sm" className="h-10 justify-start rounded-full font-semibold sm:justify-center"
           onClick={() => { setMore(false); nav({ state: undefined, commodity: undefined, category: undefined, date: undefined, q: undefined }); }}>
           <X className="size-4" /> {m.filters.clear}
         </Button>
