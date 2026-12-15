@@ -2,7 +2,7 @@
 
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Globe, Map as MapIcon, Search, Store } from "lucide-react";
+import { Flag, Globe, Map as MapIcon, Search, Ship, Store } from "lucide-react";
 import { ProduceImage } from "@/components/price/produce-image";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,12 +56,16 @@ export function CommandMenu() {
   const q = useDeferredValue(search).toLowerCase().trim();
 
   const results = useMemo(() => ({
-    pages: top(NAV_ITEMS, (i) => [m.nav[i.key], i.key], q, NAV_ITEMS.length),
+    pages: top([
+      ...NAV_ITEMS.map((i) => ({ href: i.href, icon: i.icon, label: m.nav[i.key], extra: i.key })),
+      { href: "/export/countries", icon: Ship, label: m.exim.countries.title, extra: "countries buyers importers" },
+    ], (i) => [i.label, i.extra], q, NAV_ITEMS.length + 1),
     commodities: index ? top(index.commodities, (c) => [`${c.name} ${c.alt ?? ""}`, c.category], q, q ? 8 : 6) : [],
     states: index ? top(index.states, (s) => [`${s.name} ${s.alt ?? ""}`], q, q ? 6 : 0) : [],
     markets: index ? top(index.markets, (x) => [x.name, x.sub], q, q ? 8 : 0) : [],
     // HS codes, names and Hindi keywords, with typo tolerance ("groundnot" → Groundnuts).
-    products: index?.products && q ? searchProducts(index.products, q, 6) : [],
+    products: index?.products && q ? searchProducts(index.products, q, 8) : [],
+    countries: index?.countries && q ? top(index.countries, (c) => [c.name, c.alt], q, 6) : [],
   }), [index, q, m]);
 
   useEffect(() => {
@@ -113,7 +117,7 @@ export function CommandMenu() {
                 {results.pages.map((item) => (
                   <CommandItem key={item.href} value={`page:${item.href}`} onSelect={() => go(item.href)}>
                     <item.icon className="size-4" />
-                    {m.nav[item.key]}
+                    {item.label}
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -134,8 +138,22 @@ export function CommandMenu() {
                 {results.products.map((p) => (
                   <CommandItem key={p.code} value={`hs:${p.code}`} onSelect={() => go(`/export/${p.code}`)}>
                     <Globe className="size-4" />
-                    <span className="font-mono text-xs text-muted-foreground tabular-nums">{p.code}</span>
-                    <span className="truncate">{p.name}</span>
+                    <span className="w-12 shrink-0 font-mono text-xs text-muted-foreground tabular-nums">{p.code}</span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate">{p.name}</span>
+                      {p.parent && <span className="truncate text-xs text-muted-foreground">{p.parent}</span>}
+                    </span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+            {results.countries.length > 0 && (
+              <CommandGroup heading={m.exim.countries.title}>
+                {results.countries.map((c) => (
+                  <CommandItem key={c.iso3} value={`country:${c.iso3}`} onSelect={() => go(`/export/country/${c.iso3}`)}>
+                    <Flag className="size-4" />
+                    <span className="truncate">{c.name}</span>
+                    <span className="ml-auto font-mono text-xs text-muted-foreground">{c.iso3}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>

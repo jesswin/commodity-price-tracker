@@ -12,7 +12,8 @@ import { ShowMore } from "@/components/exim/show-more";
 import { SourceBadge } from "@/components/exim/source-badge";
 import { Term } from "@/components/exim/term";
 import { YearBars } from "@/components/exim/trade-charts";
-import { formatDate, formatUSD, formatUSDShort } from "@/lib/format";
+import { formatDate, formatUSDShort } from "@/lib/format";
+import { CurText, Money } from "@/components/currency/money";
 import { getI18n, getLocale } from "@/lib/i18n/server";
 import { matchCompliance } from "@/lib/exim/compliance-seed";
 import { agreementsFor } from "@/lib/exim/fta";
@@ -61,20 +62,20 @@ function Section({ id, title, hint, badge, children }: { id: string; title: stri
 
 const TOP = 15;
 
-function ProductRow({ p, iso3, extra }: { p: CountryProduct; iso3: string; extra: boolean }) {
+function ProductRow({ p, iso3, extra, year }: { p: CountryProduct; iso3: string; extra: boolean; year: number }) {
   return (
                     <tr data-extra={extra || undefined} className="border-b last:border-0 hover:bg-accent/40">
                       <th scope="row" className="px-3 py-2.5 text-left font-medium">
                         <Link href={`/export/${p.code}?to=${iso3}#duty`} className="hover:underline">{p.name}</Link>
                         <span className="ml-2 font-mono text-xs text-muted-foreground tabular-nums">{p.code}</span>
                       </th>
-                      <td className="px-3 py-2.5 text-right tabular-nums" title={formatUSD(p.indiaUsd)}>
-                        {formatUSDShort(p.indiaUsd)}
+                      <td className="px-3 py-2.5 text-right">
+                        <Money usd={p.indiaUsd} period={year} />
                         <ChangePct now={p.indiaUsd} prev={p.prevUsd} className="ml-2 text-xs sm:hidden" />
                       </td>
                       <td className="hidden px-3 py-2.5 text-right sm:table-cell"><ChangePct now={p.indiaUsd} prev={p.prevUsd} /></td>
-                      <td className="hidden px-3 py-2.5 text-right tabular-nums md:table-cell" title={p.marketUsd ? formatUSD(p.marketUsd) : undefined}>
-                        {p.marketUsd ? formatUSDShort(p.marketUsd) : "–"}
+                      <td className="hidden px-3 py-2.5 text-right md:table-cell">
+                        {p.marketUsd ? <Money usd={p.marketUsd} period={year} /> : "–"}
                       </td>
                       <td className="hidden px-3 py-2.5 text-right tabular-nums md:table-cell">{p.indiaSharePct !== null ? `${p.indiaSharePct.toFixed(1)}%` : "–"}</td>
                     </tr>
@@ -114,13 +115,13 @@ async function CountryPage({ params }: Props) {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Kpi label={<>{t.f(c.kpiExports, { year })} <Term id="fob" /></>} title={formatUSD(now)}>{formatUSDShort(now)}</Kpi>
+            <Kpi label={<><CurText text={t.f(c.kpiExports, { year })} /> <Term id="fob" /></>} ><Money usd={now} period={year} /></Kpi>
             <Kpi label={t.f(c.kpiChange, { year: year - 1 })}><ChangePct now={now} prev={prev} /></Kpi>
             <Kpi label={c.kpiRank}>{profile.rank ? t.f(c.rankValue, { rank: profile.rank, count: profile.destinations }) : "–"}</Kpi>
             <Kpi label={c.kpiProducts}>{products.length}</Kpi>
           </div>
 
-          <Section id="trend" title={t.f(c.trendTitle, { country: name })} hint={c.trendHint} badge={t.f(e.source, { period: trend.at(-1)?.year ?? year, source: SOURCE_NAME })}>
+          <Section id="trend" title={t.f(c.trendTitle, { country: name })} hint={<CurText text={c.trendHint} />} badge={t.f(e.source, { period: trend.at(-1)?.year ?? year, source: SOURCE_NAME })}>
             <div className="rounded-2xl border bg-card p-4 sm:p-5"><YearBars points={trend} ariaLabel={t.f(c.trendAria, { country: name })} /></div>
           </Section>
 
@@ -130,14 +131,14 @@ async function CountryPage({ params }: Props) {
                 <thead className="border-b text-xs text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-3 py-2 text-left font-medium">{c.product}</th>
-                    <th scope="col" className="px-3 py-2 text-right font-medium">{c.fromIndia}</th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium"><CurText text={c.fromIndia} /></th>
                     <th scope="col" className="hidden px-3 py-2 text-right font-medium sm:table-cell">{t.f(e.countries.change, { year: year - 1 })}</th>
-                    <th scope="col" className="hidden px-3 py-2 text-right font-medium md:table-cell">{c.market}</th>
+                    <th scope="col" className="hidden px-3 py-2 text-right font-medium md:table-cell"><CurText text={c.market} /></th>
                     <th scope="col" className="hidden px-3 py-2 text-right font-medium md:table-cell"><Term id="share" /></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {products.map((p, i) => <ProductRow key={p.code} p={p} iso3={iso3} extra={i >= TOP} />)}
+                  {products.map((p, i) => <ProductRow key={p.code} p={p} iso3={iso3} extra={i >= TOP} year={year} />)}
                 </tbody>
               </table>
             </ShowMore>

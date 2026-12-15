@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getI18n } from "@/lib/i18n/server";
+import { CurrencySwitch } from "@/components/currency/currency-switch";
 import { CommandMenu } from "./command-menu";
 import { LanguageSwitcher } from "./language-switcher";
 import { TopNav } from "./nav";
@@ -22,6 +23,7 @@ export async function SiteHeader() {
         </Link>
         <TopNav />
         <div className="flex min-w-10 flex-1 justify-end"><CommandMenu /></div>
+        <CurrencySwitch />
         <LanguageSwitcher />
         <ThemeToggle />
       </div>

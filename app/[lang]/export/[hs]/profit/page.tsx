@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { hsShortName } from "@/lib/exim/hs-visual";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
@@ -7,7 +8,7 @@ import { DetailSkeleton } from "@/components/detail/detail-skeleton";
 import { HubTabs } from "@/components/exim/hub-tabs";
 import { ProfitCalculator, type Destination } from "@/components/exim/profit-calculator";
 import { SourceBadge } from "@/components/exim/source-badge";
-import { HS_SEED } from "@/lib/exim/hs-seed";
+import { mandiFor } from "@/lib/exim/hs-seed";
 import { countryName } from "@/lib/exim/names";
 import { PROFIT_PARAMS as P } from "@/lib/exim/profit";
 import {
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [info, t] = await Promise.all([getHs(hs), getI18n()]);
   if (!info) return { title: t.m.exim.notFound, robots: { index: false } };
   return {
-    title: t.f(t.m.exim.profit.metaTitle, { name: info.name ?? info.description, code: info.code }),
+    title: t.f(t.m.exim.profit.metaTitle, { name: info.name ?? hsShortName(info.description), code: info.code }),
     description: t.m.exim.profit.hint,
     alternates: { canonical: `/export/${info.code}/profit` },
   };
@@ -38,11 +39,10 @@ async function Profit({ params, searchParams }: Props) {
   const [info, t, locale] = await Promise.all([getHs(hs), getI18n(), getLocale()]);
   if (!info) notFound();
   const e = t.m.exim;
-  const name = info.name ?? info.description;
-  const seed = HS_SEED.find((s) => s.code === hs.slice(0, 4));
+  const name = info.name ?? hsShortName(info.description);
   const { defaultYear: year } = await getTradeYears(hs);
   const [mandi, fx, markets, bench, duties] = await Promise.all([
-    getMandiReference(seed?.mandi ?? []), getUsdInr(),
+    getMandiReference(mandiFor(hs)), getUsdInr(),
     year ? getMarkets(hs, year) : Promise.resolve([]), year ? getPriceBenchmark(hs, year, 200) : Promise.resolve([]),
     getDutySummaries(hs),
   ]);

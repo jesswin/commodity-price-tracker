@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n/i18n-provider";
-import { formatUSDShort } from "@/lib/format";
+import { Money } from "@/components/currency/money";
 
 type Geo = { width: number; height: number; countries: { iso3: string; d: string }[] };
 let geoPromise: Promise<Geo> | null = null;
@@ -18,8 +18,8 @@ export type MapDatum = { iso3: string; name: string; value: number; sub?: string
  * Choropleth of import value. Quantile classes so a few giant buyers don't wash out the rest.
  * Hover (or keyboard focus on the table) is shared with the table through `active` / `onActive`.
  */
-export function WorldMap({ data, active, onActive, ariaLabel, highlight = "IND" }: {
-  data: MapDatum[]; active: string | null; onActive: (iso3: string | null) => void; ariaLabel: string; highlight?: string;
+export function WorldMap({ data, active, onActive, ariaLabel, highlight = "IND", period }: {
+  data: MapDatum[]; active: string | null; onActive: (iso3: string | null) => void; ariaLabel: string; highlight?: string; period?: number | null;
 }) {
   const { m } = useI18n();
   const [geo, setGeo] = useState<Geo | null>(null);
@@ -72,7 +72,7 @@ export function WorldMap({ data, active, onActive, ariaLabel, highlight = "IND" 
             style={{ left: Math.max(0, Math.min(pos.x + 12, pos.w - 160)), top: Math.max(pos.y - 56, 0) }}
           >
             <p className="mb-1 font-medium text-muted-foreground">{hovered.name}</p>
-            <p><span className="font-semibold tabular-nums">{formatUSDShort(hovered.value)}</span></p>
+            <p><span className="font-semibold tabular-nums"><Money usd={hovered.value} period={period} /></span></p>
             {hovered.sub && <p className="text-muted-foreground">{hovered.sub}</p>}
           </div>
         )}

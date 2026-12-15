@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatPrice } from "@/lib/format";
+import { Price } from "@/components/price/price";
 import { getI18n } from "@/lib/i18n/server";
 
 export type LinkItem = { href: string; label: string; sub?: string; price?: number };
@@ -20,7 +20,7 @@ export async function LinkList({ title, items, empty }: { title: string; items: 
                   {i.sub && <span className="ml-1.5 text-xs font-normal text-muted-foreground">{i.sub}</span>}
                 </span>
                 {i.price !== undefined
-                  ? <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">{formatPrice(i.price)}</span>
+                  ? <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums"><Price value={i.price} unit="quintal" /></span>
                   : <span className="pr-2.5" />}
               </Link>
             </li>

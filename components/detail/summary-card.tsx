@@ -1,4 +1,4 @@
-import { formatPrice } from "@/lib/format";
+import { Price } from "@/components/price/price";
 import { getI18n } from "@/lib/i18n/server";
 import type { Messages } from "@/lib/i18n/messages/en";
 import type { Summary } from "@/lib/queries-types";
@@ -13,10 +13,10 @@ function Stat({ label, perQuintal, className, m }: { label: string; perQuintal: 
       ) : (
         <>
           <p className="mt-0.5 truncate font-display text-xl leading-tight font-bold tabular-nums sm:text-3xl">
-            {formatPrice(perQuintal, "quintal")}
+            <Price value={perQuintal} unit="quintal" />
             <span className="ml-1 hidden font-sans text-xs font-semibold opacity-70 sm:inline">{m.summary.perQuintal}</span>
           </p>
-          <p className="truncate text-xs font-semibold tabular-nums opacity-75 sm:text-sm">{formatPrice(perQuintal, "kg")}{m.summary.perKg}</p>
+          <p className="truncate text-xs font-semibold tabular-nums opacity-75 sm:text-sm"><Price value={perQuintal} unit="kg" />{m.summary.perKg}</p>
         </>
       )}
     </div>

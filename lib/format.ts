@@ -88,7 +88,7 @@ export function formatWeight(kg: number): string {
 /** ₹ in lakh / crore: ₹7,250 Cr, ₹3.4 L. */
 export function formatINRShort(v: number): string {
   const a = Math.abs(v);
-  if (a >= 1e7) return `₹${formatNumber(Math.round(v / 1e7))} Cr`;
-  if (a >= 1e5) return `₹${(v / 1e5).toFixed(1)} L`;
+  if (a >= 1e7) return `₹${formatNumber(Math.round(v / 1e7))}\u00a0Cr`;
+  if (a >= 1e5) return `₹${(v / 1e5).toFixed(1)}\u00a0L`;
   return formatINR(v);
 }

@@ -106,5 +106,7 @@ export type SearchIndex = {
   markets: { slug: string; name: string; href: string; sub: string }[];
   commodities: (Option & { category: string; alt?: string })[];
   /** HS codes for the Export pages: "1202", "groundnut", "moongphali". */
-  products?: { code: string; name: string; keywords: string[]; level: number }[];
+  products?: { code: string; name: string; keywords: string[]; level: number; parent?: string | null }[];
+  /** Countries India exports to: local name, plus English name, ISO codes and common short forms in `alt`. */
+  countries?: { iso3: string; name: string; alt: string }[];
 };

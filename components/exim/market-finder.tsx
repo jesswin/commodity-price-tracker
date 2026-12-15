@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp } from "lucide-react";
 import { useI18n } from "@/components/i18n/i18n-provider";
-import { formatPct, formatUSD, formatUSDShort, formatUsdPerKg, formatWeight } from "@/lib/format";
+import { formatPct, formatWeight } from "@/lib/format";
+import { CurrencyCode, Money } from "@/components/currency/money";
 import { cn } from "@/lib/utils";
 import type { MarketRow } from "@/lib/exim/queries";
 import { TermInfo } from "./term";
@@ -43,12 +44,12 @@ function ShareBar({ r }: { r: MarketRow }) {
   );
 }
 
-function Price({ r }: { r: MarketRow }) {
+function Price({ r, year }: { r: MarketRow; year: number }) {
   const { m } = useI18n();
   if (r.unitValue === null) return <span className="text-muted-foreground">–</span>;
   return (
     <span className="inline-flex items-center gap-1 tabular-nums">
-      {formatUsdPerKg(r.unitValue)}
+      <Money usd={r.unitValue} period={year} style="unit" suffix="/kg" />
       {r.unitValueOutlier && <AlertTriangle className="size-3.5 text-down" aria-label={m.exim.outlier}><title>{m.exim.outlier}</title></AlertTriangle>}
     </span>
   );
@@ -95,7 +96,7 @@ export function MarketFinder({ rows, year }: { rows: FinderRow[]; year: number }
 
   return (
     <div className="space-y-4">
-      <WorldMap data={mapData} active={active} onActive={setActive} ariaLabel={t.f(e.mapAria, { year })} />
+      <WorldMap data={mapData} active={active} onActive={setActive} ariaLabel={t.f(e.mapAria, { year })} period={year} />
 
       {/* Phones: sort chips + cards */}
       <div className="flex flex-wrap items-center gap-1.5 md:hidden" role="group" aria-label={e.sortBy}>
@@ -111,11 +112,11 @@ export function MarketFinder({ rows, year }: { rows: FinderRow[]; year: number }
           <li key={r.iso3} className="rounded-xl border bg-card p-3">
             <div className="flex items-baseline justify-between gap-2">
               <p className="min-w-0 truncate font-medium"><span className="mr-1.5 text-xs text-muted-foreground tabular-nums">{i + 1}</span>{r.name}</p>
-              <p className="font-semibold tabular-nums" title={formatUSD(r.importsUsd)}>{formatUSDShort(r.importsUsd)}</p>
+              <p className="font-semibold"><Money usd={r.importsUsd} period={year} /></p>
             </div>
             <dl className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
               <div><dt className="text-muted-foreground">{e.growth}</dt><dd><Growth v={r.growthPct} /></dd></div>
-              <div><dt className="text-muted-foreground">{e.price}</dt><dd><Price r={r} /></dd></div>
+              <div><dt className="text-muted-foreground">{e.price}</dt><dd><Price r={r} year={year} /></dd></div>
               <div><dt className="text-muted-foreground">{e.duty.column}</dt><dd className="tabular-nums">{dutyText(r.duty)}</dd></div>
               <div><dt className="text-muted-foreground">{e.indiaShare}</dt><dd className="tabular-nums">{r.indiaSharePct === 0 ? e.notSupplied : pct(r.indiaSharePct)}{r.indiaRank ? ` · #${r.indiaRank}` : ""}</dd></div>
             </dl>
@@ -131,7 +132,7 @@ export function MarketFinder({ rows, year }: { rows: FinderRow[]; year: number }
             <tr>
               <th scope="col" className="w-10 px-3 py-2 text-left font-medium">#</th>
               <th scope="col" className="px-3 py-2 text-left font-medium">{e.market}</th>
-              {header("importsUsd", <>{e.imports} <span className="font-normal">(USD)</span></>)}
+              {header("importsUsd", <>{e.imports} <span className="font-normal">(<CurrencyCode />)</span></>)}
               {header("growthPct", e.growth, "cagr")}
               {header("unitValue", <>{e.price} <span className="font-normal">($/kg)</span></>, "unitValue")}
               <th scope="col" className="px-3 py-2 text-right font-medium">{e.duty.column}<TermInfo id="mfn" /></th>
@@ -145,9 +146,9 @@ export function MarketFinder({ rows, year }: { rows: FinderRow[]; year: number }
                 className={cn("border-b last:border-0 transition-colors", active === r.iso3 && "bg-muted")}>
                 <td className="px-3 py-2 text-muted-foreground tabular-nums">{i + 1}</td>
                 <th scope="row" className="px-3 py-2 text-left font-medium">{r.name}</th>
-                <td className="px-3 py-2 text-right font-semibold tabular-nums" title={`${formatUSD(r.importsUsd)}${r.importsKg ? ` · ${formatWeight(r.importsKg)}` : ""}`}>{formatUSDShort(r.importsUsd)}</td>
+                <td className="px-3 py-2 text-right font-semibold"><Money usd={r.importsUsd} period={year} />{r.importsKg ? <span className="block text-[11px] font-normal text-muted-foreground tabular-nums">{formatWeight(r.importsKg)}</span> : null}</td>
                 <td className="px-3 py-2 text-right"><Growth v={r.growthPct} /></td>
-                <td className="px-3 py-2 text-right"><Price r={r} /></td>
+                <td className="px-3 py-2 text-right"><Price r={r} year={year} /></td>
                 <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{dutyText(r.duty)}</td>
                 <td className="px-3 py-2"><ShareBar r={r} /></td>
                 <td className="max-w-48 truncate px-3 py-2 text-muted-foreground">

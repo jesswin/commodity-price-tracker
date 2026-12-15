@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ProduceTile } from "@/components/price/produce-image";
 import { SourceBadge } from "@/components/exim/source-badge";
-import { formatUSD, formatUSDShort } from "@/lib/format";
+import { Money } from "@/components/currency/money";
 import { getI18n, getLocale } from "@/lib/i18n/server";
 import { hsImage } from "@/lib/exim/hs-visual";
 import { countryName } from "@/lib/exim/names";
@@ -44,7 +44,7 @@ export async function ExportSnapshot() {
                       <span className="block text-xs text-muted-foreground">{t.f(h.shareOfWorld, { share: `${share >= 10 ? share.toFixed(0) : share.toFixed(1)}%` })}</span>
                     )}
                   </span>
-                  <span className="shrink-0 font-display text-lg font-semibold tabular-nums" title={formatUSD(p.indiaExportsUsd!)}>{formatUSDShort(p.indiaExportsUsd!)}</span>
+                  <Money usd={p.indiaExportsUsd!} period={p.year} className="shrink-0 font-display text-lg font-semibold" />
                 </Link>
               </li>
             );
@@ -59,7 +59,7 @@ export async function ExportSnapshot() {
               <Link href={`/export/country/${c.iso3}`} prefetch={false} className="block rounded-xl px-3 py-2 hover:bg-accent/60">
                 <span className="flex items-baseline justify-between gap-3 text-sm">
                   <span className="min-w-0 truncate"><span className="mr-2 text-muted-foreground tabular-nums">{i + 1}</span><span className="font-medium">{countryName(locale, c.iso2, c.name)}</span></span>
-                  <span className="shrink-0 font-semibold tabular-nums" title={formatUSD(c.usd)}>{formatUSDShort(c.usd)}</span>
+                  <Money usd={c.usd} period={year} className="shrink-0 font-semibold" />
                 </span>
                 <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
                   <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(3, (c.usd / top) * 100)}%` }} />

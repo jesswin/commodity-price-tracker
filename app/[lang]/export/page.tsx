@@ -9,7 +9,8 @@ import { ProductBrowser } from "@/components/exim/product-browser";
 import { SourceBadge } from "@/components/exim/source-badge";
 import { Term } from "@/components/exim/term";
 import { getI18n } from "@/lib/i18n/server";
-import { getHsIndex, SOURCE_NAME } from "@/lib/exim/queries";
+import { getHsIndex, getSubcodeIndex, SOURCE_NAME } from "@/lib/exim/queries";
+import { hsShortName } from "@/lib/exim/hs-visual";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [{ m, f }, items] = await Promise.all([getI18n(), getHsIndex()]);
@@ -21,7 +22,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 async function ExportIndex() {
-  const [{ m, f }, items] = await Promise.all([getI18n(), getHsIndex()]);
+  const [{ m, f }, items, children] = await Promise.all([getI18n(), getHsIndex(), getSubcodeIndex()]);
+  const subsOf = new Map<string, { code: string; name: string; usd: number | null }[]>();
+  for (const c of children) {
+    const list = subsOf.get(c.parent) ?? [];
+    list.push({ code: c.code, name: hsShortName(c.description), usd: c.indiaUsd });
+    subsOf.set(c.parent, list);
+  }
   const year = Math.max(0, ...items.map((i) => i.year ?? 0));
   return (
     <div className="space-y-6">
@@ -38,6 +45,7 @@ async function ExportIndex() {
       <ProductBrowser items={items.map((i) => ({
         code: i.code, name: i.name ?? i.description, description: i.description, keywords: i.keywords,
         worldImportsUsd: i.worldImportsUsd, indiaExportsUsd: i.indiaExportsUsd, year: i.year, children: i.children,
+        subs: subsOf.get(i.code) ?? [],
       }))} />
       {year > 0 && <SourceBadge text={f(m.exim.source, { period: year, source: SOURCE_NAME })} />}
     </div>

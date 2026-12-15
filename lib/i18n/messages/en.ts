@@ -12,10 +12,10 @@ const en = {
   },
   nav: { dashboard: "Home", states: "States", commodities: "Commodities", markets: "Markets", export: "Export", watchlist: "Watchlist" },
   header: {
-    search: "Search mandis, crops…",
+    search: "Search crops, HS codes, countries…",
     searchTitle: "Search",
-    searchDescription: "Search states, markets and commodities",
-    searchPlaceholder: "Search states, markets, commodities…",
+    searchDescription: "Search mandis, crops, export products by name or HS code, and buyer countries",
+    searchPlaceholder: "Crop, mandi, HS code (070310), country…",
     noResults: "No results found.",
     loading: "Loading…",
     pages: "Pages",

@@ -36,3 +36,9 @@ test("dice", () => {
   assert.equal(dice("", "abc"), 0);
   assert.ok(dice("groundnut", "groundnot") > 0.6);
 });
+
+test("hsShortName keeps the official wording after the chapter word", async () => {
+  const { hsShortName } = await import("./hs-visual");
+  assert.equal(hsShortName("Vegetables, alliaceous; onions and shallots, fresh or chilled"), "Onions and shallots, fresh or chilled");
+  assert.equal(hsShortName("Seeds of cumin"), "Seeds of cumin");
+});

@@ -11,10 +11,10 @@ const ta: Messages = {
   },
   nav: { dashboard: "முகப்பு", states: "மாநிலங்கள்", commodities: "பயிர்கள்", markets: "சந்தைகள்", export: "ஏற்றுமதி", watchlist: "கண்காணிப்பு" },
   header: {
-    search: "சந்தை, பயிர் தேடுக…",
+    search: "பயிர், HS குறியீடு, நாடு தேடுக…",
     searchTitle: "தேடுக",
-    searchDescription: "மாநிலங்கள், சந்தைகள், விளைபொருட்களைத் தேடுக",
-    searchPlaceholder: "மாநிலம், சந்தை, விளைபொருள் தேடுக…",
+    searchDescription: "சந்தைகள், பயிர்கள், பெயர் அல்லது HS குறியீட்டால் ஏற்றுமதிப் பொருட்கள், வாங்கும் நாடுகளைத் தேடுக",
+    searchPlaceholder: "பயிர், சந்தை, HS குறியீடு (070310), நாடு…",
     noResults: "முடிவுகள் இல்லை.",
     loading: "ஏற்றுகிறது…",
     pages: "பக்கங்கள்",

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { hsShortName } from "@/lib/exim/hs-visual";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,7 +11,8 @@ import { HubTabs } from "@/components/exim/hub-tabs";
 import { SourceBadge } from "@/components/exim/source-badge";
 import { Term } from "@/components/exim/term";
 import { FaqSection } from "@/components/seo/faq";
-import { formatUSD, formatUSDShort, formatUsdPerKg } from "@/lib/format";
+import { formatUSDShort, formatUsdPerKg } from "@/lib/format";
+import { CurText, Money } from "@/components/currency/money";
 import { getI18n, getLocale } from "@/lib/i18n/server";
 import { intlTag, type Locale } from "@/lib/i18n/config";
 import { matchCompliance } from "@/lib/exim/compliance-seed";
@@ -39,7 +41,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [info, t, locale] = await Promise.all([getHs(hs), getI18n(), getLocale()]);
   if (!info) return { title: t.m.exim.notFound, robots: { index: false } };
   const { year, buyers, totalUsd } = await getIndiaBuyers(hs);
-  const product = info.name ?? info.description;
+  const product = info.name ?? hsShortName(info.description);
   const s = summary(buyers, totalUsd, locale);
   const v = { product, year: year ?? "", usd: formatUSDShort(s.total), top: list(locale, s.top.map((b) => b.local)) };
   return {
@@ -57,7 +59,7 @@ async function Importers({ params }: Props) {
   const [{ year, buyers, totalUsd }, compliance] = await Promise.all([getIndiaBuyers(hs), getComplianceRows()]);
   const e = t.m.exim;
   const im = e.importers;
-  const product = info.name ?? info.description;
+  const product = info.name ?? hsShortName(info.description);
   const header = (
     <div className="space-y-3">
       <Breadcrumbs items={[{ name: e.indexTitle, href: "/export" }, { name: product, href: `/export/${info.code}` }, { name: t.f(im.title, { product }) }]} />
@@ -110,7 +112,7 @@ async function Importers({ params }: Props) {
               <tr>
                 <th scope="col" className="w-12 px-3 py-2 text-left font-medium">{im.rank}</th>
                 <th scope="col" className="px-3 py-2 text-left font-medium">{e.countries.country}</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">{im.value} <Term id="fob" /></th>
+                <th scope="col" className="px-3 py-2 text-right font-medium"><CurText text={im.value} /> <Term id="fob" /></th>
                 <th scope="col" className="hidden px-3 py-2 text-right font-medium sm:table-cell">{im.share}</th>
                 <th scope="col" className="hidden px-3 py-2 text-right font-medium md:table-cell">{t.f(e.countries.change, { year: year - 1 })}</th>
                 <th scope="col" className="hidden px-3 py-2 text-right font-medium lg:table-cell">{im.price}</th>
@@ -123,10 +125,10 @@ async function Importers({ params }: Props) {
                   <th scope="row" className="px-3 py-2.5 text-left font-medium">
                     <Link href={`/export/country/${b.iso3}`} className="hover:underline">{b.local}</Link>
                   </th>
-                  <td className="px-3 py-2.5 text-right tabular-nums" title={formatUSD(b.usd)}>{formatUSDShort(b.usd)}</td>
+                  <td className="px-3 py-2.5 text-right"><Money usd={b.usd} period={year} /></td>
                   <td className="hidden px-3 py-2.5 text-right tabular-nums sm:table-cell">{pct((b.usd / s.total) * 100)}</td>
                   <td className="hidden px-3 py-2.5 text-right md:table-cell"><ChangePct now={b.usd} prev={b.prevUsd} /></td>
-                  <td className="hidden px-3 py-2.5 text-right tabular-nums lg:table-cell">{b.unitValue !== null ? formatUsdPerKg(b.unitValue) : "–"}</td>
+                  <td className="hidden px-3 py-2.5 text-right tabular-nums lg:table-cell">{b.unitValue !== null ? <Money usd={b.unitValue} period={year} style="unit" suffix="/kg" /> : "–"}</td>
                 </tr>
               ))}
             </tbody>

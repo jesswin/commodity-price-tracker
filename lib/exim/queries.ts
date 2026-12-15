@@ -291,14 +291,14 @@ export async function getTradeFreshness(): Promise<{ fetchedAt: string | null }>
   return { fetchedAt: r?.t ?? null };
 }
 
-export type HsSearchItem = { code: string; name: string; keywords: string[]; level: number };
+export type HsSearchItem = { code: string; name: string; keywords: string[]; level: number; description: string; parent: string | null };
 
 /** Search entries for the command menu: every tracked code (4- and 6-digit). */
 export async function getHsSearchIndex(): Promise<HsSearchItem[]> {
   "use cache";
   tagged();
   return rows<HsSearchItem>(sql`
-    select h.code, coalesce(h.name, h.description) as name,
+    select h.code, coalesce(h.name, h.description) as name, h.description, coalesce(p.name, p.description) as parent,
       case when h.level = 4 then h.keywords else p.keywords end as keywords, h.level
     from hs_codes h left join hs_codes p on p.code = h.parent_code
     where h.tracked order by h.code`);
@@ -590,4 +590,60 @@ export async function getComplianceRows(): Promise<ComplianceRow[]> {
     select id, hs_prefix as "hsPrefix", country_iso3 as "countryIso3", doc_name as "docName", authority, link, notes,
       sort_order as "sortOrder", updated_at::text as "updatedAt"
     from compliance_requirements order by sort_order, doc_name`);
+}
+
+export type FxTable = {
+  /** Latest USD → quote rate per currency, and the day it is from. */
+  latest: Record<string, number>;
+  date: Record<string, string>;
+  /** Yearly and monthly average USD → quote rates ("2025", "202503"), where daily history exists (ECB currencies). */
+  avg: Record<string, Record<string, number>>;
+};
+
+/** Every currency we have, for the currency switch. Currencies with daily history (ECB) also carry yearly and monthly averages. */
+export async function getFxTable(): Promise<FxTable> {
+  "use cache";
+  tagged();
+  const latest = await rows<{ quote: string; rate: number; date: string }>(sql`
+    select distinct on (quote) quote, rate, date::text as date from fx_rates where base = 'USD' and date >= current_date - 30 order by quote, date desc`);
+  const avgs = await rows<{ quote: string; p: string; rate: number }>(sql`
+    with h as (select quote from fx_rates where base = 'USD' and date < current_date - 400 group by quote having count(*) > 200)
+    select quote, to_char(date, 'YYYY') as p, avg(rate) as rate from fx_rates where base = 'USD' and quote in (select quote from h) group by 1, 2
+    union all
+    select quote, to_char(date, 'YYYYMM') as p, avg(rate) as rate from fx_rates where base = 'USD' and date >= '2019-01-01'
+      and quote in (select quote from h) group by 1, 2`);
+  const out: FxTable = { latest: {}, date: {}, avg: {} };
+  for (const r of latest) {
+    out.latest[r.quote] = Number(r.rate);
+    out.date[r.quote] = r.date;
+  }
+  for (const r of avgs) (out.avg[r.quote] ??= {})[r.p] = Number(Number(r.rate).toPrecision(6));
+  return out;
+}
+
+export type HsChild = { code: string; parent: string; description: string; indiaUsd: number | null };
+
+/**
+ * Every tracked 6-digit code with India's exports in its parent heading's card year, biggest first.
+ * The catalogue shows the top ones on each 4-digit card and makes all of them searchable.
+ */
+export async function getSubcodeIndex(): Promise<HsChild[]> {
+  "use cache";
+  tagged();
+  return rows<HsChild>(sql`
+    with r as (
+      select hs_code, period::int as year, count(distinct reporter_iso3) as n from trade_flows
+      where freq = 'A' and flow = 'import' and partner_iso3 = 'WLD' and length(hs_code) = 4 group by hs_code, period
+    ),
+    y as (
+      select r.hs_code, max(r.year) as year from r
+      join (select hs_code, max(n) as best from r group by hs_code) b on b.hs_code = r.hs_code
+      where r.n >= b.best * 0.6 group by r.hs_code
+    )
+    select h.code, h.parent_code as parent, h.description,
+      (select value_usd from trade_flows f where f.hs_code = h.code and f.freq = 'A' and f.flow = 'export'
+        and f.reporter_iso3 = 'IND' and f.partner_iso3 = 'WLD' and f.period = y.year::text) as "indiaUsd"
+    from hs_codes h join y on y.hs_code = h.parent_code
+    where h.tracked and h.level = 6
+    order by "indiaUsd" desc nulls last, h.code`);
 }

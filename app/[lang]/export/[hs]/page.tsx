@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { hsShortName } from "@/lib/exim/hs-visual";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -15,7 +16,8 @@ import { MarketFinder } from "@/components/exim/market-finder";
 import { SourceBadge } from "@/components/exim/source-badge";
 import { Term } from "@/components/exim/term";
 import { MonthlyBars, PriceTrendChart } from "@/components/exim/trade-charts";
-import { formatDate, formatUSD, formatUSDShort, formatUsdPerKg } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { CurText, CurrencyCode, Money } from "@/components/currency/money";
 import { alertsAvailable } from "@/lib/email";
 import { matchCompliance } from "@/lib/exim/compliance-seed";
 import { getI18n, getLocale } from "@/lib/i18n/server";
@@ -32,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { hs } = await params;
   const [info, years, t] = await Promise.all([getHs(hs), getTradeYears(hs), getI18n()]);
   if (!info) return { title: t.m.exim.notFound, robots: { index: false } };
-  const v = { name: info.name ?? info.description, code: info.code, year: years.defaultYear ?? "" };
+  const v = { name: info.name ?? hsShortName(info.description), code: info.code, year: years.defaultYear ?? "" };
   return {
     title: t.f(t.m.exim.metaTitle, v),
     description: t.f(t.m.exim.metaDescription, v),
@@ -53,7 +55,7 @@ function Section({ id, title, hint, badge, children }: { id: string; title: stri
   );
 }
 
-function Kpi({ label, value, title, children }: { label: React.ReactNode; value: string; title?: string; children?: React.ReactNode }) {
+function Kpi({ label, value, title, children }: { label: React.ReactNode; value: React.ReactNode; title?: string; children?: React.ReactNode }) {
   return (
     <div className="rounded-2xl border bg-card p-4">
       <p className="text-xs text-muted-foreground">{label}</p>
@@ -68,7 +70,7 @@ async function ExportProduct({ params, searchParams }: Props) {
   const [info, t, locale] = await Promise.all([getHs(hs), getI18n(), getLocale()]);
   if (!info) notFound();
   const e = t.m.exim;
-  const name = info.name ?? info.description;
+  const name = info.name ?? hsShortName(info.description);
   const { years, defaultYear } = await getTradeYears(hs);
   const sp = await searchParams;
   const asked = Number(Array.isArray(sp.year) ? sp.year[0] : sp.year);
@@ -162,10 +164,10 @@ async function ExportProduct({ params, searchParams }: Props) {
       </nav>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label={<>{t.f(e.kpiWorld, { year })} (USD)</>} value={formatUSDShort(worldTotal)} title={formatUSD(worldTotal)} />
-        <Kpi label={<>{t.f(e.kpiIndia, { year })} (USD, <Term id="fob" />)</>} value={indiaYear ? formatUSDShort(indiaYear) : "–"} title={indiaYear ? formatUSD(indiaYear) : undefined} />
+        <Kpi label={<>{t.f(e.kpiWorld, { year })} (<CurrencyCode />)</>} value={<Money usd={worldTotal} period={year} />} />
+        <Kpi label={<>{t.f(e.kpiIndia, { year })} (<CurrencyCode />, <Term id="fob" />)</>} value={indiaYear ? <Money usd={indiaYear} period={year} /> : "–"} />
         <Kpi label={e.kpiMarkets} value={String(rows.length)} />
-        <Kpi label={<>{e.kpiIndiaPrice} (<Term id="fob" />)</>} value={trendYear?.indiaFob ? formatUsdPerKg(trendYear.indiaFob) : "–"} />
+        <Kpi label={<>{e.kpiIndiaPrice} (<Term id="fob" />)</>} value={trendYear?.indiaFob ? <Money usd={trendYear.indiaFob} period={year} style="unit" suffix="/kg" /> : "–"} />
       </div>
 
       {losing.length > 0 && (
@@ -208,12 +210,12 @@ async function ExportProduct({ params, searchParams }: Props) {
 
       {alertsAvailable() && <AlertSignup key={to ?? "any"} hs={info.code} product={name} to={to} countryName={toName || null} />}
 
-      <Section id="trend" title={e.trendTitle} hint={e.trendHint} badge={badge(trend.at(-1)?.year ?? year)}>
+      <Section id="trend" title={e.trendTitle} hint={<CurText text={e.trendHint} />} badge={badge(trend.at(-1)?.year ?? year)}>
         <div className="rounded-2xl border bg-card p-4 sm:p-5"><PriceTrendChart points={trend} /></div>
       </Section>
 
       {monthly.length > 0 && (
-        <Section id="monthly" title={e.monthlyTitle} hint={e.monthlyHint} badge={badge(lastMonth ? `${lastMonth.slice(0, 4)}-${lastMonth.slice(4)}` : year)}>
+        <Section id="monthly" title={e.monthlyTitle} hint={<CurText text={e.monthlyHint} />} badge={badge(lastMonth ? `${lastMonth.slice(0, 4)}-${lastMonth.slice(4)}` : year)}>
           <div className="rounded-2xl border bg-card p-4 sm:p-5"><MonthlyBars points={monthly} /></div>
         </Section>
       )}

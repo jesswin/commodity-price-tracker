@@ -33,3 +33,13 @@ export function hsCategory(code: string): HsCategory {
 
 /** Picture name for /img/produce/<name>.png. */
 export const hsImage = (code: string) => IMAGE[code.slice(0, 4)] ?? "seedling";
+
+/**
+ * A short label from an official HS description: the part after the chapter word ("Spices; cumin seeds, …"
+ * → "Cumin seeds, …"). Nothing invented: the words are still the HS text.
+ */
+export function hsShortName(description: string): string {
+  const i = description.indexOf("; ");
+  const s = (i > 0 && i < 40 ? description.slice(i + 2) : description).trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}

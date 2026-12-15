@@ -11,10 +11,10 @@ const mr: Messages = {
   },
   nav: { dashboard: "मुख्यपृष्ठ", states: "राज्ये", commodities: "शेतमाल", markets: "बाजार समित्या", export: "निर्यात", watchlist: "वॉचलिस्ट" },
   header: {
-    search: "बाजार, पिके शोधा…",
+    search: "पिके, HS कोड, देश शोधा…",
     searchTitle: "शोधा",
-    searchDescription: "राज्ये, बाजार आणि शेतमाल शोधा",
-    searchPlaceholder: "राज्य, बाजार, शेतमाल शोधा…",
+    searchDescription: "बाजार, पिके, नाव किंवा HS कोडने निर्यात उत्पादने, आणि खरेदीदार देश शोधा",
+    searchPlaceholder: "पीक, बाजार, HS कोड (070310), देश…",
     noResults: "काहीही सापडले नाही.",
     loading: "लोड होत आहे…",
     pages: "पाने",

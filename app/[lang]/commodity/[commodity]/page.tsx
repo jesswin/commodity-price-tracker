@@ -13,7 +13,7 @@ import { PriceTable } from "@/components/tables/price-table";
 import { commodityFaq } from "@/lib/faq";
 import { ExportView } from "@/components/exim/export-view";
 import { HubTabs } from "@/components/exim/hub-tabs";
-import { HS_SEED } from "@/lib/exim/hs-seed";
+import { HS_SEED, MANDI_HS6 } from "@/lib/exim/hs-seed";
 import { getHs } from "@/lib/exim/queries";
 import { getI18n, getLocale } from "@/lib/i18n/server";
 import { getCommodityBySlug, getHistory, getLatestDate, getPrices, getStateGroups, getSummary } from "@/lib/queries";
@@ -42,7 +42,7 @@ async function CommodityPrices({ params, searchParams }: Props) {
   const p = m.commodityPage;
   const query = parseTableQuery(await searchParams);
   // The product's HS code, when this mandi commodity is one we track for exports.
-  const hsCode = HS_SEED.find((s) => s.mandi?.includes(commodity))?.code ?? null;
+  const hsCode = MANDI_HS6[commodity] ?? HS_SEED.find((s) => s.mandi?.includes(commodity))?.code ?? null;
   const [summary, states, prices, history, hs, locale] = await Promise.all([
     getSummary({ commodity, date: query.date }),
     getStateGroups({ commodity, date: query.date }),

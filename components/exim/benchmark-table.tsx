@@ -1,4 +1,5 @@
-import { formatPct, formatUsdPerKg, formatWeight } from "@/lib/format";
+import { formatPct, formatWeight } from "@/lib/format";
+import { Money } from "@/components/currency/money";
 import type { PriceBenchRow } from "@/lib/exim/queries";
 import type { ServerTranslator } from "@/lib/i18n/server";
 import { cn } from "@/lib/utils";
@@ -29,13 +30,13 @@ export function BenchmarkTable({ rows, t, year }: { rows: (PriceBenchRow & { loc
                   {r.localName}
                   {r.indiaKg && <span className="block text-xs font-normal text-muted-foreground">{formatWeight(r.indiaKg)}</span>}
                 </th>
-                <td className="px-3 py-2 text-right font-semibold tabular-nums">{r.indiaUv !== null ? formatUsdPerKg(r.indiaUv) : "–"}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{r.avgUv !== null ? formatUsdPerKg(r.avgUv) : "–"}</td>
+                <td className="px-3 py-2 text-right font-semibold tabular-nums">{r.indiaUv !== null ? <Money usd={r.indiaUv} period={year} style="unit" suffix="/kg" /> : "–"}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{r.avgUv !== null ? <Money usd={r.avgUv} period={year} style="unit" suffix="/kg" /> : "–"}</td>
                 <td className={cn("px-3 py-2 text-right tabular-nums", diff !== null && (diff >= 0 ? "text-up" : "text-down"))}>
                   {diff !== null ? formatPct(diff) : "–"}
                 </td>
                 <td className="px-3 py-2 text-muted-foreground">
-                  {r.competitor ? <>{r.competitorName} <span className="font-medium text-foreground tabular-nums">{formatUsdPerKg(r.competitor.uv)}</span></> : "–"}
+                  {r.competitor ? <>{r.competitorName} <span className="font-medium text-foreground tabular-nums"><Money usd={r.competitor.uv} period={year} style="unit" suffix="/kg" /></span></> : "–"}
                 </td>
               </tr>
             );

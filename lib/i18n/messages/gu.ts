@@ -11,10 +11,10 @@ const gu: Messages = {
   },
   nav: { dashboard: "હોમ", states: "રાજ્યો", commodities: "જણસો", markets: "માર્કેટ યાર્ડ", export: "નિકાસ", watchlist: "વોચલિસ્ટ" },
   header: {
-    search: "યાર્ડ, પાક શોધો…",
+    search: "પાક, HS કોડ, દેશ શોધો…",
     searchTitle: "શોધો",
-    searchDescription: "રાજ્યો, યાર્ડ અને જણસો શોધો",
-    searchPlaceholder: "રાજ્ય, યાર્ડ, જણસ શોધો…",
+    searchDescription: "યાર્ડ, પાક, નામ અથવા HS કોડથી નિકાસ ઉત્પાદનો, અને ખરીદનાર દેશો શોધો",
+    searchPlaceholder: "પાક, યાર્ડ, HS કોડ (070310), દેશ…",
     noResults: "કોઈ પરિણામ મળ્યું નહીં.",
     loading: "લોડ થઈ રહ્યું છે…",
     pages: "પાનાં",

@@ -11,10 +11,10 @@ const hi: Messages = {
   },
   nav: { dashboard: "होम", states: "राज्य", commodities: "जिंसें", markets: "मंडियाँ", export: "निर्यात", watchlist: "वॉचलिस्ट" },
   header: {
-    search: "मंडी, फ़सल खोजें…",
+    search: "फ़सल, HS कोड, देश खोजें…",
     searchTitle: "खोजें",
-    searchDescription: "राज्य, मंडियाँ और जिंसें खोजें",
-    searchPlaceholder: "राज्य, मंडी, जिंस खोजें…",
+    searchDescription: "मंडी, फ़सल, नाम या HS कोड से निर्यात उत्पाद, और खरीदार देश खोजें",
+    searchPlaceholder: "फ़सल, मंडी, HS कोड (070310), देश…",
     noResults: "कोई परिणाम नहीं मिला।",
     loading: "लोड हो रहा है…",
     pages: "पेज",

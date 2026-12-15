@@ -6,7 +6,7 @@ import { Search } from "lucide-react";
 import { useI18n } from "@/components/i18n/i18n-provider";
 import { Input } from "@/components/ui/input";
 import { ChangePct } from "@/components/exim/change-pct";
-import { formatUSD, formatUSDShort } from "@/lib/format";
+import { CurText, Money } from "@/components/currency/money";
 
 export type CountryItem = { iso3: string; name: string; englishName: string; usd: number; prevUsd: number | null; products: number };
 
@@ -36,7 +36,7 @@ export function CountryBrowser({ items, year }: { items: CountryItem[]; year: nu
             <thead className="border-b text-xs text-muted-foreground">
               <tr>
                 <th scope="col" className="px-3 py-2 text-left font-medium">{c.country}</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">{t.f(c.exports, { year })}</th>
+                <th scope="col" className="px-3 py-2 text-right font-medium"><CurText text={t.f(c.exports, { year })} /></th>
                 <th scope="col" className="hidden px-3 py-2 text-right font-medium sm:table-cell">{t.f(c.change, { year: year - 1 })}</th>
                 <th scope="col" className="hidden px-3 py-2 text-right font-medium md:table-cell">{c.products}</th>
               </tr>
@@ -47,8 +47,8 @@ export function CountryBrowser({ items, year }: { items: CountryItem[]; year: nu
                   <th scope="row" className="px-3 py-2.5 text-left font-medium">
                     <Link href={`/export/country/${i.iso3}`} className="hover:underline">{i.name}</Link>
                   </th>
-                  <td className="px-3 py-2.5 text-right tabular-nums" title={formatUSD(i.usd)}>
-                    {formatUSDShort(i.usd)}
+                  <td className="px-3 py-2.5 text-right">
+                    <Money usd={i.usd} period={year} />
                     <ChangePct now={i.usd} prev={i.prevUsd} className="ml-2 text-xs sm:hidden" />
                   </td>
                   <td className="hidden px-3 py-2.5 text-right sm:table-cell"><ChangePct now={i.usd} prev={i.prevUsd} /></td>

@@ -60,3 +60,18 @@ export const HS_SEED: HsSeed[] = [
   { code: "2401", name: "Unmanufactured tobacco", keywords: ["tobacco", "tambaku", "तंबाकू"], mandi: ["tobacco"] },
   { code: "5201", name: "Raw cotton", keywords: ["cotton", "kapas", "कपास", "rui"], mandi: ["cotton"] },
 ];
+
+/**
+ * Mandi commodities that match one 6-digit code exactly, so their export link goes to that code
+ * rather than the whole 4-digit heading (0703 is onions, shallots, garlic and leeks together).
+ */
+export const MANDI_HS6: Record<string, string> = {
+  onion: "070310",
+  garlic: "070320",
+};
+
+/** The mandi commodities behind an HS code: the exact 6-digit match if there is one, else the heading's list. */
+export function mandiFor(hs: string): string[] {
+  const exact = Object.entries(MANDI_HS6).filter(([, code]) => code === hs).map(([slug]) => slug);
+  return exact.length ? exact : HS_SEED.find((s) => s.code === hs.slice(0, 4))?.mandi ?? [];
+}

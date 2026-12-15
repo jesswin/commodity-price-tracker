@@ -1,11 +1,10 @@
 "use client";
 
-import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useUnit } from "./use-unit";
+import { usePriceFormat } from "./use-price";
 
-/** A ₹ price stored per quintal, shown in the user's chosen unit. */
-export function Price({ value, className }: { value: number; className?: string }) {
-  const unit = useUnit();
-  return <span className={cn("tabular-nums", className)}>{formatPrice(value, unit)}</span>;
+/** A ₹ price stored per quintal, shown in the user's chosen unit and currency. */
+export function Price({ value, unit, className }: { value: number; unit?: import("@/lib/units").Unit; className?: string }) {
+  const p = usePriceFormat();
+  return <span className={cn("tabular-nums", className)}>{p.price(value, unit)}</span>;
 }

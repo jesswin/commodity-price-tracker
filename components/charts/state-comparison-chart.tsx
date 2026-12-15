@@ -2,12 +2,9 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { useUnit } from "@/components/price/use-unit";
-import { formatPrice } from "@/lib/format";
+import { usePriceFormat } from "@/components/price/use-price";
 import { useI18n } from "@/components/i18n/i18n-provider";
-import { UNITS } from "@/lib/units";
 import { cn } from "@/lib/utils";
-import { formatTick } from "./chart-tooltip";
 
 export type StateBar = { slug: string; name: string; avgModal: number; minPrice: number; maxPrice: number; markets: number };
 
@@ -32,7 +29,7 @@ export function StateComparisonChart({
   /** Slug of a state to emphasise (e.g. the one picked in the filters). */
   highlight?: string;
 }) {
-  const unit = useUnit();
+  const pf = usePriceFormat();
   const t = useI18n();
   const { m } = t;
   const data = useMemo(() => [...states].sort((a, b) => b.avgModal - a.avgModal), [states]);
@@ -53,16 +50,12 @@ export function StateComparisonChart({
 
   if (!data.length) return null;
   const x = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`;
-  const price = (v: number) => formatPrice(v, unit);
+  const price = (v: number) => pf.price(v);
   const showOverall = overall != null && data.length > 1;
   // Phones: name and value on one line, the plot full-width beneath. sm and up: label | plot | value columns,
   // identical in every row, so one overlay can draw the grid and the reference line behind all rows.
   const cols = "sm:grid sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_5.5rem] sm:items-center sm:gap-x-3";
-  const compact = hi >= 10_000;
-  const tick = (v: number) => {
-    const u = v * UNITS[unit].factor;
-    return compact ? `₹${new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 }).format(u)}` : formatTick(u);
-  };
+  const tick = (v: number) => pf.tick(v * pf.factor);
   const grid = (
     <>
       {ticks.map((t) => <span key={t} className="absolute inset-y-0 border-l border-border" style={{ left: x(t) }} />)}
@@ -73,7 +66,7 @@ export function StateComparisonChart({
   return (
     <figure className="space-y-3">
       <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-muted-foreground">
-        <span>{t.f(m.chart.stateCaption, { unit: m.units[unit].label })}</span>
+        <span>{t.f(m.chart.stateCaption, { unit: pf.label() })}</span>
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1" aria-hidden>
           <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-chart-1" />{m.chart.legendAvg}</span>
           <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-4 rounded-full bg-chart-1/25 dark:bg-chart-1/40" />{m.chart.legendRange}</span>

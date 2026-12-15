@@ -167,6 +167,7 @@ English, Hindi, Marathi, Gujarati, Tamil and Telugu, picked from the language me
 | `npm run seed:exim` | Load HS codes and countries from Comtrade's reference files, and the starter compliance checklist (safe to re-run) |
 | `npm run ingest:trade` | Work through the Comtrade call queue (`-- --only 1202,1508`, `-- --max-calls 20`) |
 | `npm run ingest:tariffs` | Refresh FX rates, then work through the WITS tariff queue (`-- --max-calls 50`) |
+| `npm run ingest:fx` | FX rates only (first run backfills ECB history from 2015) |
 | `npm test` | Unit tests (Node's built-in runner): every parser (AGMARKNET, Comtrade, WITS, Frankfurter, Tradestat CSV), trade and profit maths, product search |
 | `npm run build:map` | Rebuild `public/geo/world.json` (only if you change the map) |
 
@@ -215,7 +216,11 @@ data (marked \*).
 - **Commodity hub**: mandi commodity pages that map to an HS code get tabs Domestic | Export markets |
   Profit check, and an Export view card (top 3 importers, best price paid for India's goods vs today's
   mandi price in $/kg).
-- **FX**: daily USD rates from Frankfurter (ECB reference rates), stored in `fx_rates`.
+- **FX**: daily USD rates stored in `fx_rates`. ECB reference rates via Frankfurter for ~30 currencies (daily history from 2015),
+  plus ExchangeRate-API's free open endpoint for every other currency (~130 more; attribution link shown in the picker). No keys.
+- **Currency switch** (header): "Original" shows ₹ for mandi prices and US$ for trade. Any other currency converts in the browser:
+  yearly and monthly trade figures at that period's average rate where history exists, otherwise the latest rate; mandi prices at
+  the latest rate. The choice is kept in localStorage, so pages stay cached.
 - **Admin** (`/admin`, `ADMIN_SECRET`): last run per source, row counts, queue, recent errors, "Run now"
   (50 s per click), and a **Tradestat CSV upload**. Tradestat (DGCI&S) has no API and is never scraped:
   download India's monthly exports by HS code and country yourself and upload the CSV. The parser finds

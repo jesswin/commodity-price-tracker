@@ -11,10 +11,10 @@ const te: Messages = {
   },
   nav: { dashboard: "హోమ్", states: "రాష్ట్రాలు", commodities: "సరుకులు", markets: "మార్కెట్లు", export: "ఎగుమతి", watchlist: "వాచ్‌లిస్ట్" },
   header: {
-    search: "మార్కెట్లు, పంటలు వెతకండి…",
+    search: "పంట, HS కోడ్, దేశం వెతకండి…",
     searchTitle: "వెతకండి",
-    searchDescription: "రాష్ట్రాలు, మార్కెట్లు, సరుకులు వెతకండి",
-    searchPlaceholder: "రాష్ట్రం, మార్కెట్, సరుకు వెతకండి…",
+    searchDescription: "మార్కెట్లు, పంటలు, పేరు లేదా HS కోడ్‌తో ఎగుమతి ఉత్పత్తులు, కొనుగోలు దేశాలు వెతకండి",
+    searchPlaceholder: "పంట, మార్కెట్, HS కోడ్ (070310), దేశం…",
     noResults: "ఫలితాలు లేవు.",
     loading: "లోడ్ అవుతోంది…",
     pages: "పేజీలు",
