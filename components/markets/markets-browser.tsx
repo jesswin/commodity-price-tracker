@@ -4,6 +4,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import Link from "next/link";
 import { Search, Store } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { ProduceImage } from "@/components/price/produce-image";
 import { useI18n } from "@/components/i18n/i18n-provider";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +12,8 @@ export type MarketItem = {
   slug: string; name: string; district: string; districtSlug: string; state: string; stateSlug: string;
   /** Commodities reported today (0 = quiet today). */
   crops: number;
+  /** Pictures of up to four of today's crops (names from lib/produce), for the collage. */
+  top: string[];
 };
 
 const norm = (s: string) => s.toLocaleLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");
@@ -20,11 +23,22 @@ function MarketCard({ m, showState }: { m: MarketItem; showState?: boolean }) {
   const t = useI18n();
   return (
     <Link href={href(m)} prefetch={false}
-      className={cn("group flex h-full items-center gap-3 rounded-2xl border bg-card p-3 transition-all hover:border-foreground/20 hover:shadow-sm",
+      className={cn("group flex h-full items-center gap-3 rounded-2xl border bg-card p-2.5 pr-4 transition-all hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-sm",
         !m.crops && "opacity-60")}>
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-        <Store className="size-5" aria-hidden />
-      </span>
+      {m.top.length ? (
+        // A little collage of what the market sold today (decorative: the count is in the text).
+        <span className={cn("grid size-14 shrink-0 gap-0.5 overflow-hidden rounded-xl bg-muted p-1", m.top.length > 1 ? "grid-cols-2" : "grid-cols-1")} aria-hidden>
+          {m.top.slice(0, m.top.length === 3 ? 2 : 4).map((pic) => (
+            <span key={pic} className="flex items-center justify-center">
+              <ProduceImage slug={pic} size={48} className={m.top.length > 1 ? "size-[22px]" : "size-9"} />
+            </span>
+          ))}
+        </span>
+      ) : (
+        <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+          <Store className="size-5" aria-hidden />
+        </span>
+      )}
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{m.name}</span>
         <span className="block truncate text-xs text-muted-foreground">

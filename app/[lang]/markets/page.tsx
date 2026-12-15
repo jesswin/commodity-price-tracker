@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getMarketsIndex } from "@/lib/queries";
 import { MarketsBrowser, type MarketItem } from "@/components/markets/markets-browser";
 import { getI18n } from "@/lib/i18n/server";
+import { pictureName } from "@/lib/produce";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { m } = await getI18n();
@@ -18,6 +19,8 @@ async function MarketList() {
   const items: MarketItem[] = markets.map((x) => ({
     slug: x.slug, name: x.name, district: x.district, districtSlug: x.districtSlug,
     state: t.state(x.state), stateSlug: x.stateSlug, crops: x.commodities,
+    // Picture names, de-duplicated so a collage doesn't show four cucumbers.
+    top: [...new Set(x.top.map((c) => pictureName(c.slug, c.category)))],
   }));
   const counts = new Map<string, { slug: string; name: string; count: number }>();
   for (const x of items) {

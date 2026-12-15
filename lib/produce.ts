@@ -87,13 +87,20 @@ const BY_CATEGORY: Record<string, string> = {
 };
 
 /** Every picture we ship, so a picture name (e.g. "sheaf-of-rice") can be passed where a slug is expected. */
-const PICTURES = new Set([...Object.values(BY_SLUG), ...Object.values(BY_CATEGORY)]);
+const PICTURES = new Set([
+  ...Object.values(BY_SLUG), ...Object.values(BY_CATEGORY),
+  // Used only by export products (lib/exim/hs-visual.ts).
+  "shrimp", "egg", "cut-of-meat", "teacup-without-handle", "candy", "jar", "ice", "globe", "ship",
+]);
 
 /** Public path of the commodity's picture. */
 export function produceImage(slug: string, category?: string): string {
   const own = BY_SLUG[slug] ?? (PICTURES.has(slug) ? slug : undefined);
   return `/img/produce/${own ?? BY_CATEGORY[category ?? ""] ?? "seedling"}.png`;
 }
+
+/** Just the picture's name (e.g. "onion"), which produceImage also accepts in place of a slug. */
+export const pictureName = (slug: string, category?: string) => produceImage(slug, category).slice("/img/produce/".length, -".png".length);
 
 /** Picture tiles share one quiet neutral; colour is saved for prices. */
 export const TILE_BG = "bg-muted";

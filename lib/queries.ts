@@ -374,14 +374,26 @@ export async function getMarketsIndex(): Promise<MarketIndexRow[]> {
   "use cache";
   tagged();
   const date = await getLatestDate();
+  const day = date ?? "1900-01-01";
   return rows<MarketIndexRow>(sql`
+    with today as (select distinct market_id, commodity_id from prices where arrival_date = ${day}),
+    pop as (select commodity_id, count(*) as n from today group by commodity_id),
+    ranked as (
+      -- What sets this market apart: its least widespread crops first (ignoring one-off oddities),
+      -- so the cards don't all show the same tomato and onion.
+      select t.market_id, c.slug, c.category,
+        row_number() over (partition by t.market_id order by (p.n < 15), p.n, c.slug) as r
+      from today t join commodities c on c.id = t.commodity_id join pop p on p.commodity_id = t.commodity_id),
+    top as (
+      select market_id, count(*)::int as commodities,
+        coalesce(json_agg(json_build_object('slug', slug, 'category', category) order by r) filter (where r <= 4), '[]') as top
+      from ranked group by market_id)
     select m.slug, m.name, d.name as district, d.slug as "districtSlug", s.name as state, s.slug as "stateSlug",
-           count(distinct p.commodity_id)::int as commodities
+           coalesce(top.commodities, 0) as commodities, coalesce(top.top, '[]') as top
     from markets m
     join districts d on d.id = m.district_id
     join states s on s.id = d.state_id
-    left join prices p on p.market_id = m.id and p.arrival_date = ${date ?? "1900-01-01"}
-    group by m.slug, m.name, d.name, d.slug, s.name, s.slug
+    left join top on top.market_id = m.id
     order by s.name, d.name, m.name`);
 }
 

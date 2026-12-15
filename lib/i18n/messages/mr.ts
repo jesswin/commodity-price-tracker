@@ -3,11 +3,11 @@ import type { Messages } from "./en";
 
 const mr: Messages = {
   site: {
-    name: "मंडी भाव",
-    tagline: "दररोजचे APMC भाव",
+    name: "मंडी ते बाजार",
+    tagline: "देश-विदेशातील पिकांचे भाव",
     source: "स्रोत: AGMARKNET (data.gov.in)",
-    defaultTitle: "मंडी भाव: संपूर्ण भारतातील दररोजचे बाजारभाव",
-    description: "भारतातील प्रत्येक राज्य, जिल्हा आणि बाजार समितीतील प्रत्येक शेतमालाचे आजचे घाऊक APMC बाजारभाव. माहिती AGMARKNET कडून.",
+    defaultTitle: "मंडी ते बाजार: भारतातील बाजारभाव आणि निर्यात बाजार",
+    description: "संपूर्ण भारतातील आजचे APMC बाजारभाव, आणि भारतीय कृषी उत्पादने परदेशात कुठे विकली जातात: खरेदीदार, भाव, शुल्क आणि कागदपत्रे.",
   },
   nav: { dashboard: "मुख्यपृष्ठ", states: "राज्ये", commodities: "शेतमाल", markets: "बाजार समित्या", export: "निर्यात", watchlist: "वॉचलिस्ट" },
   header: {

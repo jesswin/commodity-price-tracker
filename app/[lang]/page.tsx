@@ -4,6 +4,7 @@ import { Movers } from "@/components/dashboard/movers";
 import { DashboardCharts } from "@/components/dashboard/dashboard-charts";
 import { CropGrid } from "@/components/price/crop-grid";
 import { HomeHero } from "@/components/dashboard/home-hero";
+import { ExportSnapshot } from "@/components/exim/export-snapshot";
 import { CATEGORIES } from "@/lib/categories";
 import { GroupTable } from "@/components/detail/group-table";
 import { PriceTable } from "@/components/tables/price-table";
@@ -47,6 +48,11 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/[lang]">[
       <Suspense fallback={null}>
         <Movers filters={filters} />
       </Suspense>
+      {!state && !commodity && !market && (
+        <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
+          <ExportSnapshot />
+        </Suspense>
+      )}
     </>
   );
 }

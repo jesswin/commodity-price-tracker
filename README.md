@@ -1,7 +1,8 @@
-# Mandi Bhav: daily mandi price dashboard
+# Mandi to Market: mandi prices and export markets for Indian crops
 
 Daily wholesale (APMC mandi) prices for every commodity, state, district and market in India, from
-AGMARKNET via the Government of India Open Data API. Light and dark themes, SEO-friendly pages,
+AGMARKNET via the Government of India Open Data API, and the export side: where Indian farm products sell
+abroad, what buyers pay, import duties, documents and alerts (UN Comtrade, WITS, Frankfurter). Light and dark themes, SEO-friendly pages,
 price history built from our own daily snapshots.
 
 **Stack:** Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4 + shadcn/ui (Base UI) ·

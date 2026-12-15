@@ -87,7 +87,11 @@ export type StateIndexRow = Option & { markets: number; commodities: number; row
 
 export type CommodityIndexRow = Option & { category: string; markets: number; states: number };
 
-export type MarketIndexRow = Option & { district: string; districtSlug: string; state: string; stateSlug: string; commodities: number };
+export type MarketIndexRow = Option & {
+  district: string; districtSlug: string; state: string; stateSlug: string; commodities: number;
+  /** Up to four crops it reported on the latest day, its most distinctive first (for the card pictures). */
+  top: { slug: string; category: string }[];
+};
 
 export type WatchKey = { state: string; district: string; market: string; commodity: string };
 

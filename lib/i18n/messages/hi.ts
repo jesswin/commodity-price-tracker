@@ -3,11 +3,11 @@ import type { Messages } from "./en";
 
 const hi: Messages = {
   site: {
-    name: "मंडी भाव",
-    tagline: "रोज़ाना APMC भाव",
+    name: "मंडी से बाज़ार",
+    tagline: "देश-विदेश के फ़सल भाव",
     source: "स्रोत: AGMARKNET (data.gov.in)",
-    defaultTitle: "मंडी भाव: पूरे भारत के रोज़ाना मंडी भाव",
-    description: "भारत के हर राज्य, ज़िले और मंडी में हर जिंस के आज के थोक APMC मंडी भाव। डेटा AGMARKNET से।",
+    defaultTitle: "मंडी से बाज़ार: भारत के मंडी भाव और निर्यात बाज़ार",
+    description: "पूरे भारत के आज के APMC मंडी भाव, और भारतीय कृषि उत्पाद विदेश में कहाँ बिकते हैं: खरीदार, भाव, शुल्क और दस्तावेज़।",
   },
   nav: { dashboard: "होम", states: "राज्य", commodities: "जिंसें", markets: "मंडियाँ", export: "निर्यात", watchlist: "वॉचलिस्ट" },
   header: {

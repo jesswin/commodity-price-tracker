@@ -27,7 +27,7 @@ async function ExportIndex() {
     <div className="space-y-6">
       <div className="space-y-3">
         <Breadcrumbs items={[{ name: m.exim.indexTitle }]} />
-        <PageHeader title={m.exim.indexTitle} description={m.exim.indexDescription} />
+        <PageHeader emoji="globe" title={m.exim.indexTitle} description={m.exim.indexDescription} />
         <div className="flex flex-wrap items-center gap-3">
           <Link href="/export/countries" className="inline-flex h-9 items-center gap-1.5 rounded-lg border bg-card px-3 text-sm font-medium hover:bg-accent">
             <Globe2 className="size-4" aria-hidden />{m.exim.countries.browse}

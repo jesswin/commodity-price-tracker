@@ -25,7 +25,7 @@ async function Countries() {
     <div className="space-y-6">
       <div className="space-y-3">
         <Breadcrumbs items={[{ name: t.m.exim.indexTitle, href: "/export" }, { name: c.title }]} />
-        <PageHeader title={c.title} description={c.description} />
+        <PageHeader emoji="ship" title={c.title} description={c.description} />
       </div>
       {year && countries.length ? (
         <>

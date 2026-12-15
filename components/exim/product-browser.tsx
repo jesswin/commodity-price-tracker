@@ -4,8 +4,12 @@ import { useDeferredValue, useMemo, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { useI18n } from "@/components/i18n/i18n-provider";
+import { CategoryChips } from "@/components/price/category-chips";
+import { ProduceTile } from "@/components/price/produce-image";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatUSD, formatUSDShort } from "@/lib/format";
+import { HS_CATEGORIES, hsCategory, hsImage, type HsCategory } from "@/lib/exim/hs-visual";
 import { searchProducts } from "@/lib/exim/search";
 
 export type ProductCard = {
@@ -13,57 +17,102 @@ export type ProductCard = {
   worldImportsUsd: number | null; indiaExportsUsd: number | null; year: number | null; children: number;
 };
 
-/** Grid of tracked products with instant search by name, Hindi name or HS code. */
+const SORTS = ["india", "world", "share", "name"] as const;
+type Sort = (typeof SORTS)[number];
+
+const sharePct = (p: ProductCard) => (p.indiaExportsUsd && p.worldImportsUsd ? (p.indiaExportsUsd / p.worldImportsUsd) * 100 : null);
+
+/**
+ * Export products as picture cards, like the crop grid: search (name, Hindi name or HS code), shelves and a
+ * sort menu, all in the browser. Each card shows what India sells and its slice of the world market.
+ */
 export function ProductBrowser({ items }: { items: ProductCard[] }) {
   const t = useI18n();
   const e = t.m.exim;
+  const c = e.catalog;
   const [q, setQ] = useState("");
+  const [cat, setCat] = useState<HsCategory | null>(null);
+  const [sort, setSort] = useState<Sort>("india");
   const query = useDeferredValue(q).trim();
-  const shown = useMemo(() => (query ? searchProducts(items, query, items.length) : items), [items, query]);
+
+  const label: Record<Sort, string> = { india: c.sortIndia, world: c.sortWorld, share: c.sortShare, name: c.sortName };
+  const catName: Record<HsCategory, string> = {
+    grains: c.cGrains, pulses: c.cPulses, veg: c.cVeg, fruit: c.cFruit, spices: c.cSpices, oils: c.cOils, animal: c.cAnimal, other: c.cOther,
+  };
+  const categories = HS_CATEGORIES.filter((k) => items.some((i) => hsCategory(i.code) === k)).map((k) => ({ slug: k, name: catName[k] }));
+
+  const shown = useMemo(() => {
+    const pool = items.filter((i) => !cat || hsCategory(i.code) === cat);
+    if (query) return searchProducts(pool, query, pool.length); // relevance order while searching
+    const collator = new Intl.Collator(t.locale);
+    const by: Record<Sort, (a: ProductCard, b: ProductCard) => number> = {
+      india: (a, b) => (b.indiaExportsUsd ?? -1) - (a.indiaExportsUsd ?? -1),
+      world: (a, b) => (b.worldImportsUsd ?? -1) - (a.worldImportsUsd ?? -1),
+      share: (a, b) => (sharePct(b) ?? -1) - (sharePct(a) ?? -1),
+      name: (a, b) => collator.compare(a.name, b.name),
+    };
+    return [...pool].sort(by[sort]);
+  }, [items, cat, query, sort, t.locale]);
+  const maxShare = Math.max(1, ...items.map((i) => sharePct(i) ?? 0));
 
   return (
     <div className="space-y-4">
-      <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input value={q} onChange={(ev) => setQ(ev.target.value)} placeholder={e.searchPlaceholder} aria-label={e.searchPlaceholder}
-          className="h-11 rounded-xl bg-card pl-9" />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-0 basis-full sm:max-w-sm sm:flex-1 sm:basis-auto">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input type="search" value={q} onChange={(ev) => setQ(ev.target.value)} placeholder={e.searchPlaceholder} aria-label={e.searchPlaceholder}
+            className="h-10 rounded-lg bg-card pl-10" />
+        </div>
+        <Select items={label} value={sort} onValueChange={(v) => v && setSort(v as Sort)}>
+          <SelectTrigger aria-label={c.sort} className="h-9 w-auto min-w-0 rounded-lg bg-card"><SelectValue /></SelectTrigger>
+          <SelectContent>{SORTS.map((s) => <SelectItem key={s} value={s}>{label[s]}</SelectItem>)}</SelectContent>
+        </Select>
       </div>
+      <CategoryChips categories={categories} value={cat} onChange={(v) => setCat(v as HsCategory | null)} allLabel={c.cAll} label={c.category} />
+
       {shown.length === 0 ? (
         <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t.f(e.noMatch, { q: query })}</p>
       ) : (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((p) => (
-            <li key={p.code}>
-              <Link href={`/export/${p.code}`}
-                className="flex h-full flex-col gap-3 rounded-2xl border bg-card p-4 transition-colors hover:border-foreground/30 hover:bg-accent/40">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-display text-base leading-snug font-semibold">{p.name}</p>
-                    <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{p.description}</p>
-                  </div>
-                  <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs tabular-nums">{p.code}</span>
-                </div>
-                {p.worldImportsUsd || p.indiaExportsUsd ? (
-                  <dl className="mt-auto grid grid-cols-2 gap-2 text-xs">
-                    <div>
-                      <dt className="text-muted-foreground">{e.worldImports}{p.year ? `, ${p.year}` : ""}</dt>
-                      <dd className="text-sm font-semibold tabular-nums" title={p.worldImportsUsd ? formatUSD(p.worldImportsUsd) : undefined}>
-                        {p.worldImportsUsd ? formatUSDShort(p.worldImportsUsd) : "–"}
-                      </dd>
+          {shown.map((p) => {
+            const share = sharePct(p);
+            return (
+              <li key={p.code}>
+                <Link href={`/export/${p.code}`} prefetch={false}
+                  className="group flex h-full flex-col gap-3 rounded-2xl border bg-card p-3 transition-all hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <ProduceTile slug={hsImage(p.code)} className="size-14" />
+                    <div className="min-w-0 flex-1">
+                      <p className="line-clamp-2 leading-snug font-semibold">{p.name}</p>
+                      <p className="mt-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">HS {p.code}</p>
                     </div>
-                    <div>
-                      <dt className="text-muted-foreground">{e.indiaExports}{p.year ? `, ${p.year}` : ""}</dt>
-                      <dd className="text-sm font-semibold tabular-nums" title={p.indiaExportsUsd ? formatUSD(p.indiaExportsUsd) : undefined}>
+                    <div className="shrink-0 text-right leading-tight">
+                      <span className="block font-display text-lg font-semibold tabular-nums"
+                        title={p.indiaExportsUsd ? formatUSD(p.indiaExportsUsd) : undefined}>
                         {p.indiaExportsUsd ? formatUSDShort(p.indiaExportsUsd) : "–"}
-                      </dd>
+                      </span>
+                      <span className="text-[11px] text-muted-foreground"><span className="hidden sm:inline">{e.indiaExports}{p.year ? ", " : ""}</span>{p.year}</span>
                     </div>
-                  </dl>
-                ) : (
-                  <p className="mt-auto text-xs text-muted-foreground">{e.noData}</p>
-                )}
-              </Link>
-            </li>
-          ))}
+                  </div>
+                  {share !== null ? (
+                    <div className="mt-auto space-y-1">
+                      <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                        <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(2, (share / maxShare) * 100)}%` }} />
+                      </div>
+                      <p className="flex justify-between gap-2 text-[11px] text-muted-foreground">
+                        <span>{t.f(e.home.shareOfWorld, { share: `${share >= 10 ? share.toFixed(0) : share.toFixed(1)}%` })}</span>
+                        <span className="tabular-nums" title={p.worldImportsUsd ? formatUSD(p.worldImportsUsd) : undefined}>
+                          {e.worldImports} {p.worldImportsUsd ? formatUSDShort(p.worldImportsUsd) : "–"}
+                        </span>
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="mt-auto text-xs text-muted-foreground">{e.noData}</p>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

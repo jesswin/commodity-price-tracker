@@ -3,11 +3,11 @@ import type { Messages } from "./en";
 
 const gu: Messages = {
   site: {
-    name: "મંડી ભાવ",
-    tagline: "દૈનિક APMC ભાવ",
+    name: "મંડીથી બજાર",
+    tagline: "દેશ-વિદેશના પાકના ભાવ",
     source: "સ્રોત: AGMARKNET (data.gov.in)",
-    defaultTitle: "મંડી ભાવ: સમગ્ર ભારતના દૈનિક બજાર ભાવ",
-    description: "ભારતના દરેક રાજ્ય, જિલ્લા અને યાર્ડમાં દરેક જણસના આજના જથ્થાબંધ APMC બજાર ભાવ. માહિતી AGMARKNET પરથી.",
+    defaultTitle: "મંડીથી બજાર: ભારતના મંડી ભાવ અને નિકાસ બજારો",
+    description: "આખા ભારતના આજના APMC મંડી ભાવ, અને ભારતીય કૃષિ ઉત્પાદનો વિદેશમાં ક્યાં વેચાય છે: ખરીદદારો, ભાવ, ડ્યુટી અને દસ્તાવેજો.",
   },
   nav: { dashboard: "હોમ", states: "રાજ્યો", commodities: "જણસો", markets: "માર્કેટ યાર્ડ", export: "નિકાસ", watchlist: "વોચલિસ્ટ" },
   header: {

@@ -4,11 +4,11 @@ import { eximEn } from "./exim";
 
 const en = {
   site: {
-    name: "Mandi Bhav",
-    tagline: "Daily APMC prices",
+    name: "Mandi to Market",
+    tagline: "Crop prices, home and abroad",
     source: "Source: AGMARKNET via data.gov.in",
-    defaultTitle: "Mandi Bhav: Daily Mandi Prices Across India",
-    description: "Today's wholesale APMC mandi prices for every commodity, state, district and market in India. Data from AGMARKNET.",
+    defaultTitle: "Mandi to Market: mandi prices and export markets for Indian crops",
+    description: "Today's APMC mandi prices across India, and where Indian farm products sell abroad: who buys, what they pay, duties and documents.",
   },
   nav: { dashboard: "Home", states: "States", commodities: "Commodities", markets: "Markets", export: "Export", watchlist: "Watchlist" },
   header: {
