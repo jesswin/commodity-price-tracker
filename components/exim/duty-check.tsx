@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { agreementsFor } from "@/lib/exim/fta";
 import { Info } from "lucide-react";
 import type { DutyLine, DutyRate } from "@/lib/exim/queries";
 import type { ServerTranslator } from "@/lib/i18n/server";
@@ -19,10 +20,11 @@ function Rate({ r, t }: { r: DutyRate; t: ServerTranslator }) {
 }
 
 /** Duty Check: MFN vs India-specific rate for each 6-digit code, for one destination. Falls back clearly when WITS has nothing. */
-export function DutyCheck({ lines, countries, to, t }: {
-  lines: DutyLine[]; countries: { iso3: string; name: string }[]; to: string | null; t: ServerTranslator;
+export function DutyCheck({ lines, countries, to, toName, t }: {
+  lines: DutyLine[]; countries: { iso3: string; name: string }[]; to: string | null; toName?: string; t: ServerTranslator;
 }) {
   const e = t.m.exim.duty;
+  const agreements = to ? agreementsFor(to) : [];
   const withData = lines.filter((l) => l.mfn || l.india);
   const anyIndia = withData.some((l) => l.india);
   const anyPartSpecific = withData.some((l) => l.mfn?.hasSpecific || l.india?.hasSpecific);
@@ -39,7 +41,12 @@ export function DutyCheck({ lines, countries, to, t }: {
         </p>
       ) : (
         <>
-          {!anyIndia && (
+          {agreements.length > 0 ? (
+            <p className="flex items-start gap-2 rounded-xl bg-muted px-3 py-2 text-sm text-muted-foreground">
+              <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {t.f(e.agreement, { agreements: agreements.map((a) => a.name).join(", "), country: toName ?? to ?? "" })}
+            </p>
+          ) : !anyIndia && (
             <p className="flex items-start gap-2 rounded-xl bg-muted px-3 py-2 text-sm text-muted-foreground">
               <Info className="mt-0.5 size-4 shrink-0" aria-hidden />{e.noPref}
             </p>

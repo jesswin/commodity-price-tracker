@@ -99,3 +99,29 @@ export function MonthlyBars({ points }: { points: MonthPoint[] }) {
     </div>
   );
 }
+
+/** One bar per year, USD (e.g. India's exports to one country). */
+export function YearBars({ points, ariaLabel }: { points: { year: number; usd: number }[]; ariaLabel: string }) {
+  const t = useI18n();
+  if (points.length < 2) return <p className="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">{t.m.common.noDataYet}</p>;
+  return (
+    <div className="h-56 w-full" role="img" aria-label={ariaLabel}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={points} margin={{ top: 8, right: 4, bottom: 0, left: 4 }} barCategoryGap="30%">
+          <CartesianGrid vertical={false} stroke="var(--border)" />
+          <XAxis dataKey="year" {...axis} />
+          <YAxis {...axis} width={52} tickFormatter={(v: number) => formatUSDShort(v)} />
+          <Tooltip
+            cursor={{ fill: "var(--muted)" }}
+            content={({ active, payload }) => {
+              const d = active && (payload?.[0]?.payload as { year: number; usd: number } | undefined);
+              if (!d) return null;
+              return <TooltipBox title={String(d.year)} rows={[{ key: "v", label: "USD", value: formatUSD(d.usd), swatch: "bar" }]} />;
+            }}
+          />
+          <Bar dataKey="usd" fill="var(--chart-1)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

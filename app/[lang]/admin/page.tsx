@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { sql } from "drizzle-orm";
 import { LoginForm, RunNowButton, TradestatUpload } from "@/components/admin/admin-forms";
+import { ComplianceEditor, type EditableRow } from "@/components/admin/compliance-editor";
 import { adminConfigured, isAdmin } from "@/lib/admin";
 import { getDb } from "@/lib/db";
 import { formatDateTimeIST, formatNumber } from "@/lib/format";
@@ -16,7 +17,7 @@ type Run = { source: string; started_at: string; finished_at: string | null; sta
 async function loadStatus() {
   const db = getDb();
   const q = <T,>(s: ReturnType<typeof sql>) => db.execute(s) as unknown as Promise<T[]>;
-  const [runs, mandi, counts, queue, errors] = await Promise.all([
+  const [runs, mandi, counts, queue, errors, compliance, alerts] = await Promise.all([
     q<Run>(sql`select distinct on (source) source, started_at::text, finished_at::text, status, rows_upserted as rows, calls, error
       from ingestion_runs order by source, started_at desc`),
     q<Run>(sql`select 'mandi' as source, started_at::text, finished_at::text, status, inserted + updated as rows, null::int as calls, error
@@ -31,8 +32,14 @@ async function loadStatus() {
     q<{ source: string; status: string; n: number }>(sql`select source, status, count(*)::int as n from trade_fetch_queue group by 1, 2 order by 1, 2`),
     q<Run>(sql`select source, started_at::text, finished_at::text, status, rows_upserted as rows, calls, error from ingestion_runs
       where error is not null order by started_at desc limit 8`),
+    q<EditableRow>(sql`select id, hs_prefix as "hsPrefix", country_iso3 as "countryIso3", doc_name as "docName", authority, link, notes,
+      sort_order as "sortOrder" from compliance_requirements order by sort_order, hs_prefix, country_iso3 nulls first, doc_name`),
+    q<{ subscribers: number; confirmed: number; pending: number }>(sql`
+      select (select count(*)::int from alert_subscribers) as subscribers,
+        count(*) filter (where confirmed_at is not null)::int as confirmed, count(*) filter (where confirmed_at is null)::int as pending
+      from watchlists`),
   ]);
-  return { runs: [...mandi, ...runs], counts, queue, errors };
+  return { runs: [...mandi, ...runs], counts, queue, errors, compliance, alerts: alerts[0] };
 }
 
 const SOURCES: { key: string; label: string; schedule: string }[] = [
@@ -40,6 +47,7 @@ const SOURCES: { key: string; label: string; schedule: string }[] = [
   { key: "comtrade", label: "UN Comtrade", schedule: "daily 02:00 UTC" },
   { key: "wits", label: "WITS tariffs", schedule: "daily 03:00 UTC" },
   { key: "fx", label: "FX (Frankfurter)", schedule: "daily 03:00 UTC" },
+  { key: "alerts", label: "Email alerts", schedule: "daily 04:00 UTC" },
   { key: "tradestat", label: "Tradestat (CSV upload)", schedule: "manual" },
 ];
 
@@ -48,7 +56,7 @@ async function Admin() {
     return <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">Set <code>ADMIN_SECRET</code> in the environment to enable the admin page.</p>;
   }
   if (!(await isAdmin())) return <LoginForm />;
-  const { runs, counts, queue, errors } = await loadStatus();
+  const { runs, counts, queue, errors, compliance, alerts } = await loadStatus();
   const bySource = new Map(runs.map((r) => [r.source, r]));
   return (
     <div className="space-y-8">
@@ -95,6 +103,23 @@ async function Admin() {
             </div>
           ))}
         </dl>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-display text-xl font-semibold">Email alerts</h2>
+        <p className="text-sm text-muted-foreground">
+          {formatNumber(alerts.subscribers)} subscribers · {formatNumber(alerts.confirmed)} confirmed alerts · {formatNumber(alerts.pending)} waiting for confirmation.
+          {!process.env.RESEND_API_KEY && " Email sending is off: set RESEND_API_KEY and ALERTS_FROM_EMAIL (in development, emails are printed to the server log)."}
+        </p>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-display text-xl font-semibold">Compliance checklist</h2>
+        <p className="text-sm text-muted-foreground">
+          Shown on product pages (by HS prefix and destination) and country pages. Edits go live straight away. Re-running
+          <code className="mx-1">npm run seed:exim</code>adds missing starter rows but never overwrites your edits.
+        </p>
+        <ComplianceEditor rows={compliance} />
       </section>
 
       <section className="space-y-3">

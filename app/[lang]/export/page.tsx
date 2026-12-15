@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Globe2 } from "lucide-react";
 import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PageHeader } from "@/components/layout/page-header";
@@ -26,7 +28,12 @@ async function ExportIndex() {
       <div className="space-y-3">
         <Breadcrumbs items={[{ name: m.exim.indexTitle }]} />
         <PageHeader title={m.exim.indexTitle} description={m.exim.indexDescription} />
-        <p className="text-xs text-muted-foreground"><Term id="hs" /></p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href="/export/countries" className="inline-flex h-9 items-center gap-1.5 rounded-lg border bg-card px-3 text-sm font-medium hover:bg-accent">
+            <Globe2 className="size-4" aria-hidden />{m.exim.countries.browse}
+          </Link>
+          <p className="text-xs text-muted-foreground"><Term id="hs" /></p>
+        </div>
       </div>
       <ProductBrowser items={items.map((i) => ({
         code: i.code, name: i.name ?? i.description, description: i.description, keywords: i.keywords,

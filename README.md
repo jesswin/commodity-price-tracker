@@ -36,6 +36,8 @@ Postgres instead.
 | `DB_POOL_MAX` | no | Connections per server instance (default 3). |
 | `COMTRADE_API_KEY` | for Export markets | UN Comtrade subscription key (free tier: ~500 calls/day). **Server-side only.** Without it, `ingest:trade` falls back to Comtrade's public preview API (1 year, 500 rows per call), which is enough to try the pages locally. |
 | `ADMIN_SECRET` | for `/admin` | Passphrase for the admin page (ingest status, "Run now", Tradestat upload). Generate with `openssl rand -hex 24`. Without it `/admin` stays locked. |
+| `RESEND_API_KEY` | for email alerts | [Resend](https://resend.com) API key, used to send alert emails. **Server-side only.** Without it, development prints emails to the server log and production hides the alert form. |
+| `ALERTS_FROM_EMAIL` | for email alerts | Sender, e.g. `Alerts <alerts@yourdomain.in>`, on a domain verified in Resend. |
 
 ### Getting a data.gov.in API key
 
@@ -86,7 +88,7 @@ Postgres instead.
 1. Create a Postgres database ([Neon](https://neon.tech) or [Supabase](https://supabase.com) free tier)
    and copy its connection string. For Supabase use the **transaction pooler** URL (port 6543); the
    app already disables prepared statements for pooler compatibility.
-2. Import the repo in Vercel and set `DATA_GOV_API_KEY`, `DATABASE_URL`, `CRON_SECRET`, `COMTRADE_API_KEY` and `ADMIN_SECRET` for
+2. Import the repo in Vercel and set `DATA_GOV_API_KEY`, `DATABASE_URL`, `CRON_SECRET`, `COMTRADE_API_KEY`, `ADMIN_SECRET`, `RESEND_API_KEY` and `ALERTS_FROM_EMAIL` for
    Production (and Preview if you use it).
 3. Run migrations against the production DB once from your machine:
    `DATABASE_URL="postgres://…" npm run db:migrate`
@@ -110,6 +112,11 @@ app/                 routes (App Router)
   api/cron/ingest    protected ingestion endpoint (Vercel Cron)
   api/cron/trade     protected Comtrade ingestion endpoint (Vercel Cron, daily)
   api/cron/tariffs   protected WITS tariff + Frankfurter FX ingestion endpoint (Vercel Cron, daily)
+  api/cron/alerts    protected email-alerts job (Vercel Cron, daily, after the data jobs)
+  api/alerts/unsubscribe  one-click unsubscribe (RFC 8058)
+  [lang]/export/countries, [lang]/export/country/[iso3]   country pages
+  [lang]/export/[hs]/importers   "Who imports <product> from India?" (SEO)
+  [lang]/alerts/confirm, [lang]/alerts/manage   alert opt-in and manage/unsubscribe
   [lang]/admin       ingest status, "Run now", Tradestat CSV upload (behind ADMIN_SECRET, noindex)
   [lang]/export      Export markets: product list and /export/[hs] (Market Finder, Price Benchmark, Duty Check)
                      and /export/[hs]/profit (Profit Calculator)
@@ -156,7 +163,7 @@ English, Hindi, Marathi, Gujarati, Tamil and Telugu, picked from the language me
 | `npm run db:migrate` | Apply migrations to `DATABASE_URL` |
 | `npm run db:studio` | Browse the DB with Drizzle Studio |
 | `npm run ingest` | Run one ingestion |
-| `npm run seed:exim` | Load HS codes and countries from Comtrade's reference files (safe to re-run) |
+| `npm run seed:exim` | Load HS codes and countries from Comtrade's reference files, and the starter compliance checklist (safe to re-run) |
 | `npm run ingest:trade` | Work through the Comtrade call queue (`-- --only 1202,1508`, `-- --max-calls 20`) |
 | `npm run ingest:tariffs` | Refresh FX rates, then work through the WITS tariff queue (`-- --max-calls 50`) |
 | `npm test` | Unit tests (Node's built-in runner): every parser (AGMARKNET, Comtrade, WITS, Frankfurter, Tradestat CSV), trade and profit maths, product search |
@@ -213,6 +220,27 @@ data (marked \*).
   download India's monthly exports by HS code and country yourself and upload the CSV. The parser finds
   the header row, accepts common column names, reads US$ values (lakh/million scales), skips totals, and
   reports rows and countries it could not match.
+
+## Countries, documents, alerts and SEO pages (EXIM, Phase 3)
+
+- **Country pages** (`/export/countries`, `/export/country/USA`): what each country buys from India, a
+  six-year trend, top products with the country's total imports and India's share there, a duty profile
+  (average MFN per product, from WITS) and India's trade agreements with it (`lib/exim/fta.ts`).
+- **Compliance checklist**: export documents per product and destination (IEC, export policy, RCMC and
+  the right board, FSSAI, phytosanitary and health certificates, certificates of origin, shipping bill,
+  AD code, LUT, US FDA rules, preferential certificates of origin for each agreement), with the issuing
+  body and official link. Starter content is in `lib/exim/compliance-seed.ts` (loaded by
+  `npm run seed:exim`, never overwriting edits) and is editable in `/admin`. Shown on product pages
+  (for the chosen destination) and country pages, labelled as general guidance.
+- **Email alerts**: on a product page, enter an email to follow the product, or the product to one
+  destination. No accounts: double opt-in (the confirmation link opens a page with a button, so mail
+  scanners can't confirm), at most 25 alerts per address, throttled confirmation emails, a honeypot field,
+  and the same answer whether or not the address is known. A daily job emails one summary when new monthly
+  export data, a new year of the destination's import figures, or a change in its WITS duties appears. Every
+  email has a manage link and one-click unsubscribe. Sending uses Resend's HTTP API (`lib/email.ts`).
+- **SEO pages**: `/export/[hs]/importers` answers "Who imports <product> from India?" from India's own
+  export data: a summary paragraph, a ranked list of buyers with share, change and $/kg, and an FAQ with
+  FAQPage structured data. Country and buyer pages are in the sitemap; thin pages are `noindex`.
 
 `lib/exim/ingest-tariffs.ts` targets the top 25 importers of each product, asks WITS for MFN and
 India-partner rates in batches of 20 codes (WITS rejects longer URLs), and uses the same queue, backoff,

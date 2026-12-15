@@ -51,23 +51,28 @@ export async function getHsChildren(code: string): Promise<HsInfo[]> {
 }
 
 /**
- * All tracked 4-digit products with headline numbers. Uses the year before the newest one with data,
- * because the newest year is usually still missing many reporters.
+ * All tracked 4-digit products with headline numbers, for the same year the product page opens on:
+ * the newest year that at least 60% of the usual reporters have filed (see latestCompleteYear).
  */
 export async function getHsIndex(): Promise<HsCard[]> {
   "use cache";
   tagged();
   return rows<HsCard>(sql`
-    with y as (
-      select hs_code, max(period)::int as year from trade_flows
-      where freq = 'A' and flow = 'import' and partner_iso3 = 'WLD' group by hs_code
+    with r as (
+      select hs_code, period::int as year, count(distinct reporter_iso3) as n from trade_flows
+      where freq = 'A' and flow = 'import' and partner_iso3 = 'WLD' group by hs_code, period
+    ),
+    y as (
+      select r.hs_code, max(r.year) as year from r
+      join (select hs_code, max(n) as best from r group by hs_code) b on b.hs_code = r.hs_code
+      where r.n >= b.best * 0.6 group by r.hs_code
     )
     select h.code, h.level, h.parent_code as "parentCode", h.description, h.name, h.keywords, h.agmarknet_commodity as "agmarknetCommodity",
-      y.year - 1 as year,
+      y.year,
       (select sum(value_usd) from trade_flows f join countries c on c.iso3 = f.reporter_iso3 and not c.is_group
-        where f.hs_code = h.code and f.freq = 'A' and f.flow = 'import' and f.partner_iso3 = 'WLD' and f.period = (y.year - 1)::text) as "worldImportsUsd",
+        where f.hs_code = h.code and f.freq = 'A' and f.flow = 'import' and f.partner_iso3 = 'WLD' and f.period = y.year::text) as "worldImportsUsd",
       (select value_usd from trade_flows f where f.hs_code = h.code and f.freq = 'A' and f.flow = 'export'
-        and f.reporter_iso3 = 'IND' and f.partner_iso3 = 'WLD' and f.period = (y.year - 1)::text) as "indiaExportsUsd",
+        and f.reporter_iso3 = 'IND' and f.partner_iso3 = 'WLD' and f.period = y.year::text) as "indiaExportsUsd",
       (select count(*)::int from hs_codes c where c.parent_code = h.code) as children
     from hs_codes h left join y on y.hs_code = h.code
     where h.tracked and h.level = 4 order by h.code`);
@@ -412,4 +417,177 @@ export async function getMandiReference(slugs: string[]): Promise<MandiRef | nul
     from latest l join c on c.id = l.commodity_id join prices p on p.commodity_id = l.commodity_id and p.arrival_date = l.d
     group by c.slug, c.name, l.d order by l.d desc, markets desc limit 1`);
   return r ?? null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Phase 3: country pages, "who imports X from India" pages, compliance checklist.
+// India's exports by destination are India's own data (FOB). A destination's market size is that
+// country's own import data (CIF); India's share there uses the importer's figure for imports from India.
+
+export type CountryInfo = { iso3: string; iso2: string | null; name: string };
+
+export async function getCountry(iso3: string): Promise<CountryInfo | null> {
+  "use cache";
+  tagged();
+  if (!/^[A-Z]{3}$/.test(iso3)) return null;
+  const [r] = await rows<CountryInfo>(sql`select iso3, iso2, name from countries where iso3 = ${iso3} and not is_group`);
+  return r ?? null;
+}
+
+/** Latest year of India's export data by destination. */
+async function indiaExportYear(): Promise<number | null> {
+  const [r] = await rows<{ y: number | null }>(sql`
+    select max(period)::int as y from trade_flows where freq = 'A' and flow = 'export' and reporter_iso3 = 'IND' and partner_iso3 <> 'WLD'`);
+  return r?.y ?? null;
+}
+
+export type CountryCard = CountryInfo & { usd: number; prevUsd: number | null; products: number };
+
+/** Every destination of India's tracked farm exports in the latest year, biggest first. */
+export async function getCountryIndex(): Promise<{ year: number | null; countries: CountryCard[] }> {
+  "use cache";
+  tagged();
+  const year = await indiaExportYear();
+  if (!year) return { year, countries: [] };
+  const countries = await rows<CountryCard>(sql`
+    select c.iso3, c.iso2, c.name,
+      sum(f.value_usd) filter (where f.period = ${String(year)}) as usd,
+      sum(f.value_usd) filter (where f.period = ${String(year - 1)}) as "prevUsd",
+      count(distinct f.hs_code) filter (where f.period = ${String(year)} and f.value_usd > 0)::int as products
+    from trade_flows f join hs_codes h on h.code = f.hs_code and h.level = 4 and h.tracked
+    join countries c on c.iso3 = f.partner_iso3 and not c.is_group
+    where f.freq = 'A' and f.flow = 'export' and f.reporter_iso3 = 'IND' and f.period in (${String(year)}, ${String(year - 1)})
+    group by c.iso3, c.iso2, c.name
+    having sum(f.value_usd) filter (where f.period = ${String(year)}) > 0
+    order by usd desc`);
+  return { year, countries };
+}
+
+export type CountryProduct = {
+  code: string; name: string;
+  /** India's exports to this country, USD (FOB), and the year before. */
+  indiaUsd: number; prevUsd: number | null; kg: number | null;
+  /** This country's total imports of the product, USD (CIF), same year; null if it didn't report. */
+  marketUsd: number | null;
+  /** India's share of those imports, as the importer reported them, %. */
+  indiaSharePct: number | null;
+  /** Average MFN duty across the product's 6-digit codes, %, and the WITS year. */
+  dutyAvg: number | null; dutyMin: number | null; dutyMax: number | null; dutyYear: number | null;
+};
+
+export type CountryProfile = {
+  year: number | null;
+  /** India's tracked farm exports to this country per year, USD (FOB). */
+  trend: { year: number; usd: number }[];
+  products: CountryProduct[];
+  /** Where this country ranks among India's destinations, latest year. */
+  rank: number | null; destinations: number;
+  /** Year of the newest WITS rate in the duty profile. */
+  dutyYear: number | null;
+};
+
+export async function getCountryProfile(iso3: string): Promise<CountryProfile> {
+  "use cache";
+  tagged();
+  const year = await indiaExportYear();
+  if (!year) return { year, trend: [], products: [], rank: null, destinations: 0, dutyYear: null };
+  const y = String(year), py = String(year - 1);
+  const [trend, products, duty, ranks] = await Promise.all([
+    rows<{ year: number; usd: number }>(sql`
+      select f.period::int as year, sum(f.value_usd) as usd from trade_flows f join hs_codes h on h.code = f.hs_code and h.level = 4 and h.tracked
+      where f.freq = 'A' and f.flow = 'export' and f.reporter_iso3 = 'IND' and f.partner_iso3 = ${iso3} group by 1 order by 1`),
+    rows<Omit<CountryProduct, "dutyAvg" | "dutyMin" | "dutyMax" | "dutyYear" | "indiaSharePct"> & { fromIndiaUsd: number | null }>(sql`
+      select h.code, coalesce(h.name, h.description) as name,
+        sum(f.value_usd) filter (where f.period = ${y} and f.flow = 'export') as "indiaUsd",
+        sum(f.value_usd) filter (where f.period = ${py} and f.flow = 'export') as "prevUsd",
+        sum(f.net_weight_kg) filter (where f.period = ${y} and f.flow = 'export') as kg,
+        (select value_usd from trade_flows m where m.hs_code = h.code and m.freq = 'A' and m.flow = 'import'
+          and m.reporter_iso3 = ${iso3} and m.partner_iso3 = 'WLD' and m.period = ${y}) as "marketUsd",
+        (select value_usd from trade_flows m where m.hs_code = h.code and m.freq = 'A' and m.flow = 'import'
+          and m.reporter_iso3 = ${iso3} and m.partner_iso3 = 'IND' and m.period = ${y}) as "fromIndiaUsd"
+      from trade_flows f join hs_codes h on h.code = f.hs_code and h.level = 4 and h.tracked
+      where f.freq = 'A' and f.reporter_iso3 = 'IND' and f.partner_iso3 = ${iso3} and f.flow = 'export' and f.period in (${y}, ${py})
+      group by h.code, h.name, h.description
+      having sum(f.value_usd) filter (where f.period = ${y}) > 0
+      order by "indiaUsd" desc`),
+    // Latest MFN rate per 6-digit code, averaged per 4-digit product. Specific-only codes have no % and are left out.
+    rows<{ code: string; avg: number; min: number; max: number; year: number }>(sql`
+      with t as (
+        select distinct on (t.hs6) t.hs6, t.rate_pct, t.year, t.lines, t.na_lines
+        from tariffs t where t.importer_iso3 = ${iso3} and t.exporter_iso3 = 'MFN' and t.source = 'wits'
+        order by t.hs6, t.year desc)
+      select h.parent_code as code, avg(t.rate_pct) as avg, min(t.rate_pct) as min, max(t.rate_pct) as max, max(t.year)::int as year
+      from t join hs_codes h on h.code = t.hs6
+      where not (t.lines is not null and coalesce(t.na_lines, 0) >= t.lines)
+      group by h.parent_code`),
+    rows<{ iso3: string; rank: number; n: number }>(sql`
+      with d as (
+        select f.partner_iso3 as iso3, sum(f.value_usd) as usd from trade_flows f
+        join hs_codes h on h.code = f.hs_code and h.level = 4 and h.tracked
+        join countries c on c.iso3 = f.partner_iso3 and not c.is_group
+        where f.freq = 'A' and f.flow = 'export' and f.reporter_iso3 = 'IND' and f.period = ${y} group by 1 having sum(f.value_usd) > 0)
+      select iso3, (rank() over (order by usd desc))::int as rank, (count(*) over ())::int as n from d`),
+  ]);
+  const dutyBy = new Map(duty.map((d) => [d.code, d]));
+  const me = ranks.find((r) => r.iso3 === iso3);
+  return {
+    year, trend, rank: me?.rank ?? null, destinations: ranks[0]?.n ?? 0,
+    dutyYear: duty.length ? Math.max(...duty.map((d) => d.year)) : null,
+    products: products.map(({ fromIndiaUsd, ...p }) => {
+      const d = dutyBy.get(p.code);
+      return {
+        ...p,
+        indiaSharePct: fromIndiaUsd != null && p.marketUsd ? sharePct(fromIndiaUsd, p.marketUsd) : null,
+        dutyAvg: d?.avg ?? null, dutyMin: d?.min ?? null, dutyMax: d?.max ?? null, dutyYear: d?.year ?? null,
+      };
+    }),
+  };
+}
+
+export type IndiaBuyer = CountryInfo & { usd: number; prevUsd: number | null; kg: number | null; unitValue: number | null };
+
+/** "Who imports <product> from India": India's exports of one product by destination, latest year (FOB). */
+export async function getIndiaBuyers(hs: string): Promise<{ year: number | null; totalUsd: number | null; buyers: IndiaBuyer[] }> {
+  "use cache";
+  tagged();
+  const [yr] = await rows<{ y: number | null }>(sql`
+    select max(period)::int as y from trade_flows where hs_code = ${hs} and freq = 'A' and flow = 'export' and reporter_iso3 = 'IND' and partner_iso3 <> 'WLD'`);
+  const year = yr?.y ?? null;
+  if (!year) return { year, totalUsd: null, buyers: [] };
+  const y = String(year), py = String(year - 1);
+  const [list, total] = await Promise.all([
+    rows<Omit<IndiaBuyer, "unitValue">>(sql`
+      select c.iso3, c.iso2, c.name,
+        sum(f.value_usd) filter (where f.period = ${y}) as usd,
+        sum(f.value_usd) filter (where f.period = ${py}) as "prevUsd",
+        sum(f.net_weight_kg) filter (where f.period = ${y}) as kg
+      from trade_flows f join countries c on c.iso3 = f.partner_iso3 and not c.is_group
+      where f.hs_code = ${hs} and f.freq = 'A' and f.flow = 'export' and f.reporter_iso3 = 'IND' and f.period in (${y}, ${py})
+      group by c.iso3, c.iso2, c.name having sum(f.value_usd) filter (where f.period = ${y}) > 0
+      order by usd desc`),
+    rows<{ usd: number | null }>(sql`
+      select value_usd as usd from trade_flows where hs_code = ${hs} and freq = 'A' and flow = 'export'
+        and reporter_iso3 = 'IND' and partner_iso3 = 'WLD' and period = ${y}`),
+  ]);
+  return {
+    year,
+    totalUsd: total[0]?.usd ?? list.reduce((s, b) => s + b.usd, 0),
+    buyers: list.map((b) => ({ ...b, unitValue: unitValue(b.usd, b.kg) })),
+  };
+}
+
+export type ComplianceRow = {
+  id: number; hsPrefix: string; countryIso3: string | null; docName: string; authority: string;
+  link: string | null; notes: string | null; sortOrder: number; updatedAt: string;
+};
+
+/** The whole checklist (a few hundred rows); pages filter it with matchCompliance. Admin edits revalidate the tag. */
+export async function getComplianceRows(): Promise<ComplianceRow[]> {
+  "use cache";
+  cacheLife("trade");
+  cacheTag("compliance");
+  return rows<ComplianceRow>(sql`
+    select id, hs_prefix as "hsPrefix", country_iso3 as "countryIso3", doc_name as "docName", authority, link, notes,
+      sort_order as "sortOrder", updated_at::text as "updatedAt"
+    from compliance_requirements order by sort_order, doc_name`);
 }

@@ -3,6 +3,7 @@
   "crons": [
     { "path": "/api/cron/ingest", "schedule": "30 13 * * *" },
     { "path": "/api/cron/trade", "schedule": "0 2 * * *" },
-    { "path": "/api/cron/tariffs", "schedule": "0 3 * * *" }
+    { "path": "/api/cron/tariffs", "schedule": "0 3 * * *" },
+    { "path": "/api/cron/alerts", "schedule": "0 4 * * *" }
   ]
 }

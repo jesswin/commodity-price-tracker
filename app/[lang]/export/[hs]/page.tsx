@@ -2,22 +2,26 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { TrendingDown } from "lucide-react";
+import { ArrowRight, TrendingDown, Users } from "lucide-react";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PageHeader } from "@/components/layout/page-header";
 import { DetailSkeleton } from "@/components/detail/detail-skeleton";
+import { AlertSignup } from "@/components/exim/alert-signup";
 import { BenchmarkTable } from "@/components/exim/benchmark-table";
+import { ComplianceList } from "@/components/exim/compliance-list";
 import { DutyCheck } from "@/components/exim/duty-check";
 import { HubTabs } from "@/components/exim/hub-tabs";
 import { MarketFinder } from "@/components/exim/market-finder";
 import { SourceBadge } from "@/components/exim/source-badge";
 import { Term } from "@/components/exim/term";
 import { MonthlyBars, PriceTrendChart } from "@/components/exim/trade-charts";
-import { formatUSD, formatUSDShort, formatUsdPerKg } from "@/lib/format";
+import { formatDate, formatUSD, formatUSDShort, formatUsdPerKg } from "@/lib/format";
+import { alertsAvailable } from "@/lib/email";
+import { matchCompliance } from "@/lib/exim/compliance-seed";
 import { getI18n, getLocale } from "@/lib/i18n/server";
 import { countryName } from "@/lib/exim/names";
 import {
-  getDutyCountries, getDutyDetail, getDutySummaries, getHs, getHsChildren, getIndiaMonthly, getMarkets, getPriceBenchmark, getPriceTrend,
+  getComplianceRows, getDutyCountries, getDutyDetail, getDutySummaries, getHs, getHsChildren, getIndiaMonthly, getMarkets, getPriceBenchmark, getPriceTrend,
   getTradeYears, SOURCE_NAME, TARIFF_SOURCE_NAME,
 } from "@/lib/exim/queries";
 import { cn } from "@/lib/utils";
@@ -85,6 +89,9 @@ async function ExportProduct({ params, searchParams }: Props) {
         </span>
       </div>
       <HubTabs active="export" mandiSlug={info.agmarknetCommodity} hs={info.code} t={t} />
+      <Link href={`/export/${info.code}/importers`} className="inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline">
+        <Users className="size-4" aria-hidden />{t.f(e.importers.link, { product: name })}<ArrowRight className="size-3.5" aria-hidden />
+      </Link>
     </div>
   );
 
@@ -97,8 +104,9 @@ async function ExportProduct({ params, searchParams }: Props) {
     );
   }
 
-  const [markets, bench, trend, monthly, duties, dutyCountries] = await Promise.all([
+  const [markets, bench, trend, monthly, duties, dutyCountries, compliance] = await Promise.all([
     getMarkets(hs, year), getPriceBenchmark(hs, year), getPriceTrend(hs), getIndiaMonthly(hs), getDutySummaries(hs), getDutyCountries(hs),
+    getComplianceRows(),
   ]);
   const local = (iso3: string, iso2: string | null, fallback: string) => (iso3 === "WLD" ? fallback : countryName(locale, iso2, fallback));
   const rows = markets.map((r) => ({
@@ -106,14 +114,20 @@ async function ExportProduct({ params, searchParams }: Props) {
     topSupplier: r.topSupplier ? { ...r.topSupplier, name: r.topSupplier.iso3 === "IND" ? t.m.common.india : r.topSupplier.name } : null,
     duty: duties[r.iso3]?.mfnMax != null ? { min: duties[r.iso3].mfnMin!, max: duties[r.iso3].mfnMax! } : null,
   }));
+  // Destinations: every country with tariff data plus every importing market (those without WITS rates
+  // get the "no tariff data" fallback, but still their documents and alerts).
+  const dutyOptions = [...new Map([
+    ...dutyCountries.map((c) => [c.iso3, { iso3: c.iso3, name: local(c.iso3, c.iso2, c.name) }] as const),
+    ...rows.filter((r) => r.iso3 !== "WLD").map((r) => [r.iso3, { iso3: r.iso3, name: r.name }] as const),
+  ]).values()].sort((a, b) => a.name.localeCompare(b.name, locale));
   // Duty Check destination: ?to=ISO3, else the biggest market that has tariff data.
-  const dutyOptions = dutyCountries.map((c) => ({ iso3: c.iso3, name: local(c.iso3, c.iso2, c.name) }))
-    .sort((a, b) => a.name.localeCompare(b.name, locale));
   const askedTo = typeof sp.to === "string" ? sp.to.toUpperCase() : null;
   const to = askedTo && dutyOptions.some((c) => c.iso3 === askedTo) ? askedTo : (rows.find((r) => duties[r.iso3])?.iso3 ?? null);
   const dutyLines = to ? await getDutyDetail(hs, to) : [];
   const dutyYear = Math.max(0, ...dutyLines.flatMap((l) => [l.mfn?.year ?? 0, l.india?.year ?? 0]));
   const toName = dutyOptions.find((c) => c.iso3 === to)?.name ?? "";
+  const docs = matchCompliance(compliance, info.code, to);
+  const docsDate = compliance.reduce((d, r) => (r.updatedAt > d ? r.updatedAt : d), "");
   const iso2Of = new Map(markets.map((m) => [m.iso3, m.iso2]));
   const benchRows = bench.map((b) => ({
     ...b, localName: local(b.iso3, b.iso2, b.name),
@@ -183,8 +197,16 @@ async function ExportProduct({ params, searchParams }: Props) {
 
       <Section id="duty" title={e.duty.title} hint={<>{e.duty.hint} <Term id="mfn" /></>}
         badge={t.f(e.source, { period: dutyYear || "–", source: TARIFF_SOURCE_NAME }) + (toName ? ` · ${toName}` : "")}>
-        <DutyCheck lines={dutyLines} countries={dutyOptions} to={to} t={t} />
+        <DutyCheck lines={dutyLines} countries={dutyOptions} to={to} toName={toName} t={t} />
       </Section>
+
+      <Section id="docs" title={e.compliance.title}
+        hint={to ? t.f(e.compliance.hint, { product: name, country: toName }) : t.f(e.compliance.hintAny, { product: name })}
+        badge={t.f(e.compliance.source, { date: docsDate ? formatDate(docsDate.slice(0, 10), locale) : "–" })}>
+        <ComplianceList rows={docs} countryName={toName || null} t={t} />
+      </Section>
+
+      {alertsAvailable() && <AlertSignup key={to ?? "any"} hs={info.code} product={name} to={to} countryName={toName || null} />}
 
       <Section id="trend" title={e.trendTitle} hint={e.trendHint} badge={badge(trend.at(-1)?.year ?? year)}>
         <div className="rounded-2xl border bg-card p-4 sm:p-5"><PriceTrendChart points={trend} /></div>

@@ -10,6 +10,7 @@ import {
   serial,
   text,
   timestamp,
+  unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
@@ -193,34 +194,67 @@ export const fxRates = pgTable(
   (t) => [primaryKey({ columns: [t.date, t.base, t.quote] })],
 );
 
-/** Phase 3 (compliance checklist). Seeded by hand, editable in admin. */
-export const complianceRequirements = pgTable("compliance_requirements", {
+/**
+ * Phase 3 (compliance checklist). Seeded from lib/exim/compliance-seed.ts, editable in /admin.
+ * A row applies to every HS code starting with hs_prefix ("" = every product) and to country_iso3
+ * (null = every destination). Seeding never overwrites a row edited in admin (on conflict do nothing).
+ */
+export const complianceRequirements = pgTable(
+  "compliance_requirements",
+  {
+    id: serial("id").primaryKey(),
+    hsPrefix: text("hs_prefix").notNull(),
+    countryIso3: text("country_iso3"), // null = all destinations
+    docName: text("doc_name").notNull(),
+    authority: text("authority").notNull(),
+    link: text("link"),
+    notes: text("notes"),
+    sortOrder: integer("sort_order").notNull().default(100),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("compliance_requirements_uq").on(t.hsPrefix, t.countryIso3, t.docName).nullsNotDistinct()],
+);
+
+/**
+ * Phase 3 email alerts. No accounts: a subscriber is an email address that has clicked a
+ * confirmation link. `token` opens their manage/unsubscribe page and goes in every email.
+ */
+export const alertSubscribers = pgTable("alert_subscribers", {
   id: serial("id").primaryKey(),
-  hsPrefix: text("hs_prefix").notNull(),
-  countryIso3: text("country_iso3"), // null = all destinations
-  docName: text("doc_name").notNull(),
-  authority: text("authority").notNull(),
-  link: text("link"),
-  notes: text("notes"),
+  email: text("email").notNull().unique(),
+  token: text("token").notNull().unique(),
+  locale: text("locale").notNull().default("en"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Throttles confirmation emails (one per few minutes, a few per day) so the form can't spam an inbox. */
+  lastMailAt: timestamp("last_mail_at", { withTimezone: true }),
+  mailsToday: integer("mails_today").notNull().default(0),
 });
 
-/** Phase 3. The app has no accounts yet; user_id is reserved for when it does. */
+/**
+ * One watched product (optionally × destination) per subscriber. Active once confirmed.
+ * last_* hold what the subscriber was last told about, so the alerts job only mails real changes.
+ */
 export const eximWatchlists = pgTable(
   "watchlists",
   {
     id: serial("id").primaryKey(),
-    userId: text("user_id").notNull(),
+    userId: text("user_id").notNull(), // alert_subscribers.id (text, kept for future accounts)
     hsCode: text("hs_code").notNull(),
     countryIso3: text("country_iso3"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    confirmToken: text("confirm_token").unique(),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    lastPeriod: text("last_period"),
+    lastTariffSig: text("last_tariff_sig"),
+    notifiedAt: timestamp("notified_at", { withTimezone: true }),
   },
-  (t) => [uniqueIndex("watchlists_user_hs_country_uq").on(t.userId, t.hsCode, t.countryIso3)],
+  (t) => [unique("watchlists_user_hs_country_uq").on(t.userId, t.hsCode, t.countryIso3).nullsNotDistinct()],
 );
 
 /** One row per run of any EXIM ingestion job (the mandi job keeps its own ingest_runs). */
 export const ingestionRuns = pgTable("ingestion_runs", {
   id: serial("id").primaryKey(),
-  source: text("source").notNull(), // comtrade | wits | wto | fx | tradestat
+  source: text("source").notNull(), // comtrade | wits | fx | tradestat | alerts
   startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
   finishedAt: timestamp("finished_at", { withTimezone: true }),
   status: text("status").notNull(), // running | success | partial | failed
