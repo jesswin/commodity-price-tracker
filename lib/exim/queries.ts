@@ -298,3 +298,118 @@ export async function getHsSearchIndex(): Promise<HsSearchItem[]> {
     from hs_codes h left join hs_codes p on p.code = h.parent_code
     where h.tracked order by h.code`);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Phase 2: Duty Check (WITS), FX (Frankfurter) and the mandi link for the Profit Calculator.
+
+export const TARIFF_SOURCE_NAME = "WITS (UNCTAD TRAINS)";
+export const FX_SOURCE_NAME = "Frankfurter (ECB)";
+
+export type DutyRate = {
+  hs6: string; description: string; year: number;
+  ratePct: number; minRatePct: number | null; maxRatePct: number | null;
+  /** Every tariff line is a specific duty (an amount per kg/unit), so there is no % to show. */
+  specificOnly: boolean;
+  /** Some lines are specific duties and aren't in the average. */
+  hasSpecific: boolean;
+};
+export type DutyLine = { hs6: string; description: string; mfn: DutyRate | null; india: DutyRate | null };
+export type DutySummary = {
+  iso3: string;
+  /** Latest year's MFN range across the product's 6-digit codes, %. null when WITS has nothing. */
+  mfnMin: number | null; mfnMax: number | null; year: number | null;
+  /** True when some code has an India-specific (preferential) rate in WITS. */
+  hasIndiaRate: boolean;
+};
+
+type TariffRow = {
+  importer: string; exporter: string; hs6: string; description: string; year: number;
+  rate: number; min: number | null; max: number | null; lines: number | null; na: number | null;
+};
+
+const toRate = (r: TariffRow): DutyRate => ({
+  hs6: r.hs6, description: r.description, year: r.year, ratePct: r.rate, minRatePct: r.min, maxRatePct: r.max,
+  specificOnly: !!r.lines && (r.na ?? 0) >= r.lines, hasSpecific: (r.na ?? 0) > 0,
+});
+
+/** Latest rate per importer × exporter × 6-digit code for a product (4-digit: all its 6-digit codes). */
+async function latestTariffs(hs: string, importer?: string): Promise<TariffRow[]> {
+  return rows<TariffRow>(sql`
+    select distinct on (t.importer_iso3, t.exporter_iso3, t.hs6)
+      t.importer_iso3 as importer, t.exporter_iso3 as exporter, t.hs6, h.description, t.year,
+      t.rate_pct as rate, t.min_rate_pct as min, t.max_rate_pct as max, t.lines, t.na_lines as na
+    from tariffs t join hs_codes h on h.code = t.hs6
+    where (t.hs6 = ${hs} or h.parent_code = ${hs}) and t.source = 'wits'
+      ${importer ? sql`and t.importer_iso3 = ${importer}` : sql``}
+    order by t.importer_iso3, t.exporter_iso3, t.hs6, t.year desc`);
+}
+
+/** Duty range per importing country, for the Market Finder column. */
+export async function getDutySummaries(hs: string): Promise<Record<string, DutySummary>> {
+  "use cache";
+  tagged();
+  const out: Record<string, DutySummary> = {};
+  for (const r of await latestTariffs(hs)) {
+    const d = (out[r.importer] ??= { iso3: r.importer, mfnMin: null, mfnMax: null, year: null, hasIndiaRate: false });
+    if (r.exporter === "IND") { d.hasIndiaRate = true; continue; }
+    if (r.lines && (r.na ?? 0) >= r.lines) continue; // specific duty only: no % to include
+    d.mfnMin = d.mfnMin === null ? r.rate : Math.min(d.mfnMin, r.rate);
+    d.mfnMax = d.mfnMax === null ? r.rate : Math.max(d.mfnMax, r.rate);
+    d.year = Math.max(d.year ?? 0, r.year);
+  }
+  return out;
+}
+
+/** Duty Check: every 6-digit code of the product, MFN vs India-specific rate, for one destination. */
+export async function getDutyDetail(hs: string, importer: string): Promise<DutyLine[]> {
+  "use cache";
+  tagged();
+  const [rates, codes] = await Promise.all([
+    latestTariffs(hs, importer),
+    rows<{ code: string; description: string }>(sql`
+      select code, description from hs_codes where (code = ${hs} or parent_code = ${hs}) and level = 6 and tracked order by code`),
+  ]);
+  return codes.map((c) => {
+    const mfn = rates.find((r) => r.hs6 === c.code && r.exporter === "MFN");
+    const india = rates.find((r) => r.hs6 === c.code && r.exporter === "IND");
+    return { hs6: c.code, description: c.description, mfn: mfn ? toRate(mfn) : null, india: india ? toRate(india) : null };
+  });
+}
+
+/** Countries with any tariff data for this product, for the destination picker. */
+export async function getDutyCountries(hs: string): Promise<{ iso3: string; iso2: string | null; name: string }[]> {
+  "use cache";
+  tagged();
+  return rows(sql`
+    select distinct c.iso3, c.iso2, c.name from tariffs t join hs_codes h on h.code = t.hs6
+    join countries c on c.iso3 = t.importer_iso3
+    where (t.hs6 = ${hs} or h.parent_code = ${hs}) and t.source = 'wits' order by c.name`);
+}
+
+export type Fx = { rate: number; date: string } | null;
+
+/** Latest USD → INR rate. */
+export async function getUsdInr(): Promise<Fx> {
+  "use cache";
+  tagged();
+  const [r] = await rows<{ rate: number; date: string }>(sql`
+    select rate, date::text as date from fx_rates where base = 'USD' and quote = 'INR' order by date desc limit 1`);
+  return r ?? null;
+}
+
+export type MandiRef = { slug: string; name: string; date: string; avgModal: number; markets: number };
+
+/** The latest India-wide average modal price (₹/quintal) among these mandi commodities. */
+export async function getMandiReference(slugs: string[]): Promise<MandiRef | null> {
+  "use cache";
+  cacheLife("mandi");
+  cacheTag("prices");
+  if (!slugs.length) return null;
+  const [r] = await rows<MandiRef>(sql`
+    with c as (select id, slug, name from commodities where slug in (${sql.join(slugs.map((s) => sql`${s}`), sql`, `)})),
+    latest as (select p.commodity_id, max(p.arrival_date) as d from prices p join c on c.id = p.commodity_id group by p.commodity_id)
+    select c.slug, c.name, l.d::text as date, avg(p.modal_price) as "avgModal", count(distinct p.market_id)::int as markets
+    from latest l join c on c.id = l.commodity_id join prices p on p.commodity_id = l.commodity_id and p.arrival_date = l.d
+    group by c.slug, c.name, l.d order by l.d desc, markets desc limit 1`);
+  return r ?? null;
+}

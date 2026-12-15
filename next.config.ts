@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  experimental: {
+    // Admin Tradestat CSV uploads go through a Server Action (Vercel caps request bodies at 4.5 MB).
+    serverActions: { bodySizeLimit: "4mb" },
+  },
   partialPrefetching: true,
   cacheLife: {
     // Mandi data is ingested every 3 hours; pages and queries revalidate on the same rhythm.

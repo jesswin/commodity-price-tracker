@@ -35,6 +35,7 @@ Postgres instead.
 | `NEXT_PUBLIC_SITE_URL` | no | Canonical site URL for sitemap / canonical links. On Vercel the production domain is used automatically. |
 | `DB_POOL_MAX` | no | Connections per server instance (default 3). |
 | `COMTRADE_API_KEY` | for Export markets | UN Comtrade subscription key (free tier: ~500 calls/day). **Server-side only.** Without it, `ingest:trade` falls back to Comtrade's public preview API (1 year, 500 rows per call), which is enough to try the pages locally. |
+| `ADMIN_SECRET` | for `/admin` | Passphrase for the admin page (ingest status, "Run now", Tradestat upload). Generate with `openssl rand -hex 24`. Without it `/admin` stays locked. |
 
 ### Getting a data.gov.in API key
 
@@ -85,13 +86,14 @@ Postgres instead.
 1. Create a Postgres database ([Neon](https://neon.tech) or [Supabase](https://supabase.com) free tier)
    and copy its connection string. For Supabase use the **transaction pooler** URL (port 6543); the
    app already disables prepared statements for pooler compatibility.
-2. Import the repo in Vercel and set `DATA_GOV_API_KEY`, `DATABASE_URL`, `CRON_SECRET` and `COMTRADE_API_KEY` for
+2. Import the repo in Vercel and set `DATA_GOV_API_KEY`, `DATABASE_URL`, `CRON_SECRET`, `COMTRADE_API_KEY` and `ADMIN_SECRET` for
    Production (and Preview if you use it).
 3. Run migrations against the production DB once from your machine:
    `DATABASE_URL="postgres://…" npm run db:migrate`
 4. Seed today's data so the first build has something to show:
    `DATABASE_URL="postgres://…" npm run ingest`, and for Export markets
    `DATABASE_URL="postgres://…" npm run seed:exim && DATABASE_URL="postgres://…" npm run ingest:trade`
+   (and `npm run ingest:tariffs` for duties and FX)
 5. Deploy. The build reads the database to prerender pages, so `DATABASE_URL` must be set for builds.
 
 > **Vercel plan note:** the Hobby plan only allows cron jobs that run **once a day**. The 3-hourly
@@ -107,7 +109,10 @@ app/                 routes (App Router)
   [lang]/            every page, under a language root segment (en, hi, mr, gu, ta, te)
   api/cron/ingest    protected ingestion endpoint (Vercel Cron)
   api/cron/trade     protected Comtrade ingestion endpoint (Vercel Cron, daily)
-  [lang]/export      Export markets: product list and /export/[hs] (Market Finder, Price Benchmark)
+  api/cron/tariffs   protected WITS tariff + Frankfurter FX ingestion endpoint (Vercel Cron, daily)
+  [lang]/admin       ingest status, "Run now", Tradestat CSV upload (behind ADMIN_SECRET, noindex)
+  [lang]/export      Export markets: product list and /export/[hs] (Market Finder, Price Benchmark, Duty Check)
+                     and /export/[hs]/profit (Profit Calculator)
   api/export         CSV export of the current table view
   api/watchlist      latest prices for a watchlist (list lives in the browser)
   api/search-index   data for the ⌘K palette
@@ -153,7 +158,8 @@ English, Hindi, Marathi, Gujarati, Tamil and Telugu, picked from the language me
 | `npm run ingest` | Run one ingestion |
 | `npm run seed:exim` | Load HS codes and countries from Comtrade's reference files (safe to re-run) |
 | `npm run ingest:trade` | Work through the Comtrade call queue (`-- --only 1202,1508`, `-- --max-calls 20`) |
-| `npm test` | Unit tests (Node's built-in runner): parser, trade maths, product search |
+| `npm run ingest:tariffs` | Refresh FX rates, then work through the WITS tariff queue (`-- --max-calls 50`) |
+| `npm test` | Unit tests (Node's built-in runner): every parser (AGMARKNET, Comtrade, WITS, Frankfurter, Tradestat CSV), trade and profit maths, product search |
 | `npm run build:map` | Rebuild `public/geo/world.json` (only if you change the map) |
 
 ## Export markets (EXIM, Phase 1)
@@ -187,8 +193,31 @@ reporting errors (log-scale outliers) are flagged in the market table and droppe
 India's share comes from the importer's own data; where that is missing it falls back to India's export
 data (marked \*).
 
-**Tariffs (Phase 2)** will come from WITS only (no WTO API), with a clear "tariff data not available" state
-wherever WITS has no rate.
+## Duties, profit and admin (EXIM, Phase 2)
+
+- **Duty Check** (on `/export/[hs]`, pick a destination): the importer's MFN duty for each 6-digit code, the
+  rate it charges India where WITS has one, and the year. The Market Finder also gains a duty column.
+  Tariffs come from **WITS only** (World Bank / UNCTAD TRAINS, SDMX API, no WTO API). WITS returns
+  almost no India-specific preferential rates, so the page says so and shows MFN as the ceiling. Where
+  WITS has no rate, or only a specific duty (per kg), the page says "no tariff data" rather than showing 0%.
+- **Profit Calculator** (`/export/[hs]/profit`): mandi buy price (prefilled with today's India average),
+  processing, freight per tonne, destination (duty filled in) and expected sale price (prefilled with what
+  that market paid for India's goods). Shows margin per tonne in ₹ and US$, cost breakdown and breakeven
+  sale price. Every input lives in the URL, so a link reopens the same sum.
+- **Commodity hub**: mandi commodity pages that map to an HS code get tabs Domestic | Export markets |
+  Profit check, and an Export view card (top 3 importers, best price paid for India's goods vs today's
+  mandi price in $/kg).
+- **FX**: daily USD rates from Frankfurter (ECB reference rates), stored in `fx_rates`.
+- **Admin** (`/admin`, `ADMIN_SECRET`): last run per source, row counts, queue, recent errors, "Run now"
+  (50 s per click), and a **Tradestat CSV upload**. Tradestat (DGCI&S) has no API and is never scraped:
+  download India's monthly exports by HS code and country yourself and upload the CSV. The parser finds
+  the header row, accepts common column names, reads US$ values (lakh/million scales), skips totals, and
+  reports rows and countries it could not match.
+
+`lib/exim/ingest-tariffs.ts` targets the top 25 importers of each product, asks WITS for MFN and
+India-partner rates in batches of 20 codes (WITS rejects longer URLs), and uses the same queue, backoff,
+upsert and run logging as Comtrade. Rates refresh every 180 days. First full load: `npm run ingest:tariffs`
+(~1,000 calls, roughly 40 minutes).
 
 > **Licence.** The Comtrade free tier is licensed for **internal use only**. A public launch of the Export
 > pages needs a paid Comtrade subscription that permits redistribution (see the TODO in

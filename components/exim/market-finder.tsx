@@ -10,6 +10,10 @@ import { TermInfo } from "./term";
 import { WorldMap } from "./world-map";
 
 type SortKey = "importsUsd" | "growthPct" | "unitValue" | "indiaSharePct";
+/** A market row plus its MFN duty range (WITS), when known. */
+export type FinderRow = MarketRow & { duty: { min: number; max: number } | null };
+
+const dutyText = (d: FinderRow["duty"]) => (d ? (d.max > d.min ? `${d.min}–${d.max}%` : `${d.max}%`) : "–");
 const FIRST = 15;
 
 const pct = (v: number | null) => (v === null ? "–" : `${v < 0.1 && v > 0 ? "<0.1" : v.toFixed(v < 10 ? 1 : 0)}%`);
@@ -51,7 +55,7 @@ function Price({ r }: { r: MarketRow }) {
 }
 
 /** Ranked import markets: a world map and a sortable table (cards on phones), hover-synced. */
-export function MarketFinder({ rows, year }: { rows: MarketRow[]; year: number }) {
+export function MarketFinder({ rows, year }: { rows: FinderRow[]; year: number }) {
   const t = useI18n();
   const { m } = t;
   const e = m.exim;
@@ -109,9 +113,10 @@ export function MarketFinder({ rows, year }: { rows: MarketRow[]; year: number }
               <p className="min-w-0 truncate font-medium"><span className="mr-1.5 text-xs text-muted-foreground tabular-nums">{i + 1}</span>{r.name}</p>
               <p className="font-semibold tabular-nums" title={formatUSD(r.importsUsd)}>{formatUSDShort(r.importsUsd)}</p>
             </div>
-            <dl className="mt-2 grid grid-cols-3 gap-2 text-xs">
+            <dl className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
               <div><dt className="text-muted-foreground">{e.growth}</dt><dd><Growth v={r.growthPct} /></dd></div>
               <div><dt className="text-muted-foreground">{e.price}</dt><dd><Price r={r} /></dd></div>
+              <div><dt className="text-muted-foreground">{e.duty.column}</dt><dd className="tabular-nums">{dutyText(r.duty)}</dd></div>
               <div><dt className="text-muted-foreground">{e.indiaShare}</dt><dd className="tabular-nums">{r.indiaSharePct === 0 ? e.notSupplied : pct(r.indiaSharePct)}{r.indiaRank ? ` · #${r.indiaRank}` : ""}</dd></div>
             </dl>
           </li>
@@ -129,6 +134,7 @@ export function MarketFinder({ rows, year }: { rows: MarketRow[]; year: number }
               {header("importsUsd", <>{e.imports} <span className="font-normal">(USD)</span></>)}
               {header("growthPct", e.growth, "cagr")}
               {header("unitValue", <>{e.price} <span className="font-normal">($/kg)</span></>, "unitValue")}
+              <th scope="col" className="px-3 py-2 text-right font-medium">{e.duty.column}<TermInfo id="mfn" /></th>
               {header("indiaSharePct", e.indiaShare, "share", "text-left")}
               <th scope="col" className="px-3 py-2 text-left font-medium">{e.topSupplier}</th>
             </tr>
@@ -142,6 +148,7 @@ export function MarketFinder({ rows, year }: { rows: MarketRow[]; year: number }
                 <td className="px-3 py-2 text-right font-semibold tabular-nums" title={`${formatUSD(r.importsUsd)}${r.importsKg ? ` · ${formatWeight(r.importsKg)}` : ""}`}>{formatUSDShort(r.importsUsd)}</td>
                 <td className="px-3 py-2 text-right"><Growth v={r.growthPct} /></td>
                 <td className="px-3 py-2 text-right"><Price r={r} /></td>
+                <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{dutyText(r.duty)}</td>
                 <td className="px-3 py-2"><ShareBar r={r} /></td>
                 <td className="max-w-48 truncate px-3 py-2 text-muted-foreground">
                   {r.topSupplier ? <>{r.topSupplier.name} <span className="tabular-nums">{pct(r.topSupplier.sharePct)}</span></> : "–"}

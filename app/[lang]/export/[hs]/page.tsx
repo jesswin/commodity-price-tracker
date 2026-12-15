@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, TrendingDown } from "lucide-react";
+import { TrendingDown } from "lucide-react";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PageHeader } from "@/components/layout/page-header";
 import { DetailSkeleton } from "@/components/detail/detail-skeleton";
 import { BenchmarkTable } from "@/components/exim/benchmark-table";
+import { DutyCheck } from "@/components/exim/duty-check";
+import { HubTabs } from "@/components/exim/hub-tabs";
 import { MarketFinder } from "@/components/exim/market-finder";
 import { SourceBadge } from "@/components/exim/source-badge";
 import { Term } from "@/components/exim/term";
@@ -15,7 +17,8 @@ import { formatUSD, formatUSDShort, formatUsdPerKg } from "@/lib/format";
 import { getI18n, getLocale } from "@/lib/i18n/server";
 import { countryName } from "@/lib/exim/names";
 import {
-  getHs, getHsChildren, getIndiaMonthly, getMarkets, getPriceBenchmark, getPriceTrend, getTradeYears, SOURCE_NAME,
+  getDutyCountries, getDutyDetail, getDutySummaries, getHs, getHsChildren, getIndiaMonthly, getMarkets, getPriceBenchmark, getPriceTrend,
+  getTradeYears, SOURCE_NAME, TARIFF_SOURCE_NAME,
 } from "@/lib/exim/queries";
 import { cn } from "@/lib/utils";
 
@@ -80,12 +83,8 @@ async function ExportProduct({ params, searchParams }: Props) {
         <span className="rounded-md bg-muted px-2 py-1 font-mono text-xs tabular-nums">
           <Term id="hs">{t.f(e.hsCode, { code: info.code })}</Term>
         </span>
-        {info.agmarknetCommodity && (
-          <Link href={`/commodity/${info.agmarknetCommodity}`} className="inline-flex h-8 items-center gap-1 rounded-lg border bg-card px-3 text-xs font-medium hover:bg-accent">
-            {e.mandiLink} <ArrowRight className="size-3.5" aria-hidden />
-          </Link>
-        )}
       </div>
+      <HubTabs active="export" mandiSlug={info.agmarknetCommodity} hs={info.code} t={t} />
     </div>
   );
 
@@ -98,14 +97,23 @@ async function ExportProduct({ params, searchParams }: Props) {
     );
   }
 
-  const [markets, bench, trend, monthly] = await Promise.all([
-    getMarkets(hs, year), getPriceBenchmark(hs, year), getPriceTrend(hs), getIndiaMonthly(hs),
+  const [markets, bench, trend, monthly, duties, dutyCountries] = await Promise.all([
+    getMarkets(hs, year), getPriceBenchmark(hs, year), getPriceTrend(hs), getIndiaMonthly(hs), getDutySummaries(hs), getDutyCountries(hs),
   ]);
   const local = (iso3: string, iso2: string | null, fallback: string) => (iso3 === "WLD" ? fallback : countryName(locale, iso2, fallback));
   const rows = markets.map((r) => ({
     ...r, name: local(r.iso3, r.iso2, r.name),
     topSupplier: r.topSupplier ? { ...r.topSupplier, name: r.topSupplier.iso3 === "IND" ? t.m.common.india : r.topSupplier.name } : null,
+    duty: duties[r.iso3]?.mfnMax != null ? { min: duties[r.iso3].mfnMin!, max: duties[r.iso3].mfnMax! } : null,
   }));
+  // Duty Check destination: ?to=ISO3, else the biggest market that has tariff data.
+  const dutyOptions = dutyCountries.map((c) => ({ iso3: c.iso3, name: local(c.iso3, c.iso2, c.name) }))
+    .sort((a, b) => a.name.localeCompare(b.name, locale));
+  const askedTo = typeof sp.to === "string" ? sp.to.toUpperCase() : null;
+  const to = askedTo && dutyOptions.some((c) => c.iso3 === askedTo) ? askedTo : (rows.find((r) => duties[r.iso3])?.iso3 ?? null);
+  const dutyLines = to ? await getDutyDetail(hs, to) : [];
+  const dutyYear = Math.max(0, ...dutyLines.flatMap((l) => [l.mfn?.year ?? 0, l.india?.year ?? 0]));
+  const toName = dutyOptions.find((c) => c.iso3 === to)?.name ?? "";
   const iso2Of = new Map(markets.map((m) => [m.iso3, m.iso2]));
   const benchRows = bench.map((b) => ({
     ...b, localName: local(b.iso3, b.iso2, b.name),
@@ -171,6 +179,11 @@ async function ExportProduct({ params, searchParams }: Props) {
 
       <Section id="bench" title={e.benchTitle} hint={<>{t.f(e.benchHint, { year })} <Term id="cif" /></>} badge={badge(year)}>
         <BenchmarkTable rows={benchRows} t={t} year={year} />
+      </Section>
+
+      <Section id="duty" title={e.duty.title} hint={<>{e.duty.hint} <Term id="mfn" /></>}
+        badge={t.f(e.source, { period: dutyYear || "–", source: TARIFF_SOURCE_NAME }) + (toName ? ` · ${toName}` : "")}>
+        <DutyCheck lines={dutyLines} countries={dutyOptions} to={to} t={t} />
       </Section>
 
       <Section id="trend" title={e.trendTitle} hint={e.trendHint} badge={badge(trend.at(-1)?.year ?? year)}>

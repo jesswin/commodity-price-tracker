@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import isoCountries from "i18n-iso-countries";
 import type { Db } from "@/lib/db-client";
 import { countries, hsCodes } from "@/db/schema";
 import { fetchReference } from "./comtrade";
@@ -37,6 +38,7 @@ export function buildCountries(partners: PartnerRef[], reporterCodes: Set<number
     codeToIso3.set(p.PartnerCode, iso3);
     const row: CountryRow = {
       iso3, iso2: p.PartnerCodeIsoAlpha2?.trim() || null, name: p.PartnerDesc.trim(), region: null,
+      isoNumeric: isoCountries.alpha3ToNumeric(iso3) ?? null,
       comtradeCode: p.PartnerCode, isGroup: p.isGroup || NON_MARKET.test(p.PartnerDesc.trim()),
     };
     const prev = byIso.get(iso3);
@@ -78,7 +80,7 @@ export async function seedExim(db: Db) {
     for (let i = 0; i < countryRows.length; i += 500) {
       await tx.insert(countries).values(countryRows.slice(i, i + 500)).onConflictDoUpdate({
         target: countries.iso3,
-        set: { iso2: sql`excluded.iso2`, name: sql`excluded.name`, comtradeCode: sql`excluded.comtrade_code`, isGroup: sql`excluded.is_group` },
+        set: { iso2: sql`excluded.iso2`, name: sql`excluded.name`, comtradeCode: sql`excluded.comtrade_code`, isGroup: sql`excluded.is_group`, isoNumeric: sql`excluded.iso_numeric` },
       });
     }
     for (let i = 0; i < hsRows.length; i += 500) {

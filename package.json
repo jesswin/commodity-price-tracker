@@ -18,7 +18,8 @@
     "seed:exim": "tsx scripts/seed-exim.ts",
     "ingest:trade": "tsx scripts/ingest-trade.ts",
     "test": "node --import tsx --test \"lib/**/*.test.ts\"",
-    "build:map": "tsx scripts/build-world-map.ts"
+    "build:map": "tsx scripts/build-world-map.ts",
+    "ingest:tariffs": "tsx scripts/ingest-tariffs.ts"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

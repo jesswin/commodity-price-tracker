@@ -1,10 +1,12 @@
-import { createHash } from "node:crypto";
-import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db-client";
-import { countries, hsCodes, ingestionRuns, tradeFetchQueue, tradeFlows } from "@/db/schema";
+import { countries, hsCodes, tradeFlows } from "@/db/schema";
 import { ComtradeError, fetchComtrade, LIMITS, modeFromEnv, parseRecords, type ComtradeMode, type ComtradeQuery, type ParsedFlow } from "./comtrade";
 import { HS_SEED } from "./hs-seed";
+import { callsToday, chunk, claim, enqueue, markDone, markFailed, pendingCount, refresh, startRun } from "./queue";
 import { comtradeCodeMap, WORLD_ISO3 } from "./seed";
+
+export { taskKey } from "./queue";
 
 /**
  * Comtrade ingestion as a resumable queue.
@@ -42,14 +44,6 @@ export function recentMonths(now = new Date(), count = 24): string[] {
   }
   return out;
 }
-
-/** Stable hash of a call's parameters (key order doesn't matter). */
-export function taskKey(p: TaskParams): string {
-  const canonical = JSON.stringify(Object.fromEntries(Object.entries(p).sort(([a], [b]) => a.localeCompare(b))));
-  return createHash("sha1").update(canonical).digest("hex").slice(0, 24);
-}
-
-const chunk = <T>(arr: T[], n: number) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
 
 /** How many HS codes / periods per call, per mode, so a typical call stays under the row cap. */
 const CHUNKS: Record<ComtradeMode, Record<"imports_world" | "india_exports" | "bilateral" | "india_monthly", { hs4: number; hs6: number }>> = {
@@ -108,56 +102,19 @@ export function splitTask(p: TaskParams, topReporters: number[]): TaskParams[] |
   return null;
 }
 
-async function enqueue(db: Db, tasks: { params: TaskParams; priority: number }[]) {
-  let added = 0;
-  for (const part of chunk(tasks, 500)) {
-    const res = await db.insert(tradeFetchQueue)
-      .values(part.map((t) => ({ source: SOURCE, taskKey: taskKey(t.params), params: t.params, priority: t.priority })))
-      .onConflictDoNothing({ target: [tradeFetchQueue.source, tradeFetchQueue.taskKey] })
-      .returning({ id: tradeFetchQueue.id });
-    added += res.length;
-  }
-  return added;
-}
-
 /** Queues every call we want; refreshes finished calls when their data may have changed. */
 export async function plan(db: Db, mode: ComtradeMode, now = new Date()) {
   const hs4 = HS_SEED.map((s) => s.code);
   const hs6 = (await db.select({ code: hsCodes.code }).from(hsCodes).where(and(eq(hsCodes.tracked, true), eq(hsCodes.level, 6))).orderBy(hsCodes.code)).map((r) => r.code);
-  const added = await enqueue(db, planTasks(mode, hs4, hs6, now));
+  const added = await enqueue(db, SOURCE, planTasks(mode, hs4, hs6, now));
 
   // Countries keep revising and late reporters fill in recent years, so re-fetch: the latest year and
   // the monthly series after 7 days, everything else after 30. Failed calls get another go after 7 days.
   const { latest } = tradeYears(now);
   const recent = [String(latest), String(latest + 1), ...recentMonths(now, 6)];
-  await db.execute(sql`
-    update trade_fetch_queue set status = 'pending', attempts = 0, next_attempt_at = now(), updated_at = now()
-    where source = ${SOURCE} and (
-      (status = 'done' and updated_at < now() - interval '30 days') or
-      (status = 'done' and updated_at < now() - interval '7 days' and params->'periods' ?| ${sql.raw(`array[${recent.map((p) => `'${p}'`).join(",")}]`)}) or
-      (status = 'failed' and updated_at < now() - interval '7 days'))`);
+  await refresh(db, SOURCE, 30,
+    sql`status = 'done' and updated_at < now() - interval '7 days' and params->'periods' ?| ${sql.raw(`array[${recent.map((p) => `'${p}'`).join(",")}]`)}`);
   return { added, hs4: hs4.length, hs6: hs6.length };
-}
-
-/** Claims the next due call (a 15-minute lease, so two runs never take the same call). */
-async function claim(db: Db, only?: string[]) {
-  const onlyFilter = only?.length
-    ? sql`and exists (select 1 from jsonb_array_elements_text(params->'hs') h where left(h, 4) in (${sql.join(only.map((o) => sql`${o}`), sql`, `)}))`
-    : sql``;
-  const rows = await db.execute<{ id: number; params: TaskParams; priority: number; attempts: number }>(sql`
-    update trade_fetch_queue set next_attempt_at = now() + interval '15 minutes', attempts = attempts + 1, updated_at = now()
-    where id = (
-      select id from trade_fetch_queue
-      where source = ${SOURCE} and status = 'pending' and next_attempt_at <= now() ${onlyFilter}
-      order by priority, id limit 1 for update skip locked)
-    returning id, params, priority, attempts`);
-  return rows[0] ?? null;
-}
-
-async function callsToday(db: Db) {
-  const [r] = await db.select({ n: sql<number>`coalesce(sum(${ingestionRuns.calls}), 0)::int` }).from(ingestionRuns)
-    .where(and(eq(ingestionRuns.source, SOURCE), gte(ingestionRuns.startedAt, sql`date_trunc('day', now() at time zone 'utc') at time zone 'utc'`)));
-  return r?.n ?? 0;
 }
 
 /** Biggest importers of these codes in this period (from World totals we already have), for splitting. */
@@ -219,14 +176,14 @@ export async function runTradeIngest(db: Db, opts: TradeIngestOptions = {}): Pro
   const started = Date.now();
   const mode = opts.mode ?? modeFromEnv();
   const log = opts.log ?? (() => {});
-  const [run] = await db.insert(ingestionRuns).values({ source: SOURCE, status: "running" }).returning({ id: ingestionRuns.id });
+  const run = await startRun(db, SOURCE);
   let calls = 0, rowsUpserted = 0, split = 0, failed = 0, planned = 0;
   const errors: string[] = [];
 
   const finish = async (status: TradeIngestSummary["status"], error?: string) => {
-    await db.update(ingestionRuns).set({ finishedAt: new Date(), status, rowsUpserted, calls, error: error ?? null }).where(eq(ingestionRuns.id, run.id));
-    const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(tradeFetchQueue).where(and(eq(tradeFetchQueue.source, SOURCE), eq(tradeFetchQueue.status, "pending")));
-    return { ok: status !== "failed", status, runId: run.id, mode, planned, calls, rowsUpserted, split, failed, pending: n, durationMs: Date.now() - started, error };
+    await run.finish(status, { rowsUpserted, calls, error });
+    const pending = await pendingCount(db, SOURCE);
+    return { ok: status !== "failed", status, runId: run.id, mode, planned, calls, rowsUpserted, split, failed, pending, durationMs: Date.now() - started, error };
   };
 
   try {
@@ -235,13 +192,16 @@ export async function runTradeIngest(db: Db, opts: TradeIngestOptions = {}): Pro
     if (canonicalRows.length === 0) return finish("failed", "countries table is empty: run `npm run seed:exim` first");
     const canonical = new Set(canonicalRows.map((r) => r.c));
 
-    const budgetLeft = DAILY_CALL_LIMIT - (await callsToday(db));
+    const budgetLeft = DAILY_CALL_LIMIT - (await callsToday(db, SOURCE));
     const maxCalls = Math.min(budgetLeft, opts.maxCalls ?? Infinity);
     if (maxCalls <= 0) return finish("skipped", "daily Comtrade call budget used up");
 
     let lastCall = 0;
     while (calls < maxCalls && Date.now() - started < (opts.budgetMs ?? Infinity)) {
-      const task = await claim(db, opts.only);
+      const onlyFilter = opts.only?.length
+        ? sql`and exists (select 1 from jsonb_array_elements_text(params->'hs') h where left(h, 4) in (${sql.join(opts.only.map((o) => sql`${o}`), sql`, `)}))`
+        : undefined;
+      const task = await claim<TaskParams>(db, SOURCE, onlyFilter);
       if (!task) break;
       const wait = lastCall + LIMITS[mode].spacingMs - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
@@ -258,24 +218,19 @@ export async function runTradeIngest(db: Db, opts: TradeIngestOptions = {}): Pro
         if (truncated) {
           const children = splitTask(p, await topImporters(db, p));
           if (children) {
-            await enqueue(db, children.map((c) => ({ params: c, priority: task.priority })));
+            await enqueue(db, SOURCE, children.map((c) => ({ params: c, priority: task.priority })));
             status = "split";
             split++;
           }
         }
-        await db.update(tradeFetchQueue).set({ status, rows: records.length, lastError: truncated && status === "done" ? "row cap reached; partial" : null, updatedAt: new Date() })
-          .where(eq(tradeFetchQueue.id, task.id));
+        await markDone(db, task.id, status as "done" | "split", records.length, truncated && status === "done" ? "row cap reached; partial" : null);
         log(`✓ ${label}: ${records.length} records, ${mapped.rows.length} rows${truncated ? ` (cap → ${status})` : ""}`);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         const giveUp = (err instanceof ComtradeError && !err.retryable) || task.attempts >= MAX_ATTEMPTS;
         if (giveUp) failed++;
         errors.push(`${label}: ${msg}`);
-        // Back off: 1h, 2h, 4h… before trying this call again.
-        await db.update(tradeFetchQueue).set({
-          status: giveUp ? "failed" : "pending", lastError: msg.slice(0, 500), updatedAt: new Date(),
-          nextAttemptAt: new Date(Date.now() + 3_600_000 * 2 ** (task.attempts - 1)),
-        }).where(eq(tradeFetchQueue.id, task.id));
+        await markFailed(db, task.id, task.attempts, msg, giveUp);
         log(`✗ ${label}: ${msg}`);
         if (err instanceof ComtradeError && (err.status === 401 || err.status === 403)) break; // bad key: stop
       }

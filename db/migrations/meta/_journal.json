@@ -15,6 +15,13 @@
       "when": 1797322715012,
       "tag": "0001_exim",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797324365875,
+      "tag": "0002_wits_fx",
+      "breakpoints": true
     }
   ]
 }

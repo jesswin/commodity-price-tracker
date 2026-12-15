@@ -11,7 +11,11 @@ import { SummaryCard } from "@/components/detail/summary-card";
 import { FaqSection } from "@/components/seo/faq";
 import { PriceTable } from "@/components/tables/price-table";
 import { commodityFaq } from "@/lib/faq";
-import { getI18n } from "@/lib/i18n/server";
+import { ExportView } from "@/components/exim/export-view";
+import { HubTabs } from "@/components/exim/hub-tabs";
+import { HS_SEED } from "@/lib/exim/hs-seed";
+import { getHs } from "@/lib/exim/queries";
+import { getI18n, getLocale } from "@/lib/i18n/server";
 import { getCommodityBySlug, getHistory, getLatestDate, getPrices, getStateGroups, getSummary } from "@/lib/queries";
 import { parseTableQuery } from "@/lib/search-params";
 
@@ -37,11 +41,15 @@ async function CommodityPrices({ params, searchParams }: Props) {
   const { m } = t;
   const p = m.commodityPage;
   const query = parseTableQuery(await searchParams);
-  const [summary, states, prices, history] = await Promise.all([
+  // The product's HS code, when this mandi commodity is one we track for exports.
+  const hsCode = HS_SEED.find((s) => s.mandi?.includes(commodity))?.code ?? null;
+  const [summary, states, prices, history, hs, locale] = await Promise.all([
     getSummary({ commodity, date: query.date }),
     getStateGroups({ commodity, date: query.date }),
     getPrices({ ...query, commodity }),
     getHistory({ commodity }, 365),
+    hsCode ? getHs(hsCode).catch(() => null) : Promise.resolve(null),
+    getLocale(),
   ]);
   const v = { commodity: t.commodity(c.name) };
   const localStates = states.map((g) => ({ ...g, name: t.state(g.name) }));
@@ -50,8 +58,10 @@ async function CommodityPrices({ params, searchParams }: Props) {
       <div className="space-y-3">
         <Breadcrumbs items={[{ name: m.nav.commodities, href: "/commodities" }, { name: v.commodity }]} />
         <PageHeader produce={c} title={t.f(p.title, v)} description={t.f(p.description, { category: t.category(c.category) })} />
+        {hs && <HubTabs active="domestic" mandiSlug={c.slug} hs={hs.code} t={t} />}
       </div>
       <SummaryCard title={t.f(p.summary, v)} summary={summary} />
+      {hs && <ExportView hs={hs} avgModal={summary.avgModal} t={t} locale={locale} />}
       <section aria-labelledby="by-state" className="space-y-3">
         <h2 id="by-state" className="font-display text-xl font-semibold tracking-tight">{p.byState}</h2>
         {states.length > 1 ? (

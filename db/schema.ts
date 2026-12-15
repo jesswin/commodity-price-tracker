@@ -128,6 +128,7 @@ export const countries = pgTable("countries", {
   name: text("name").notNull(),
   region: text("region"),
   comtradeCode: integer("comtrade_code").notNull().unique(),
+  isoNumeric: text("iso_numeric"), // "392": WITS (tariffs) uses ISO numeric codes
   isGroup: boolean("is_group").notNull().default(false), // World, EU, "Areas nes"… never ranked as a market
 });
 
@@ -155,18 +156,27 @@ export const tradeFlows = pgTable(
   ],
 );
 
-/** Phase 2 (Duty Check). */
+/**
+ * Duty Check. Source: WITS (UNCTAD TRAINS) only. One row per importer × exporter × HS6 × year.
+ * rate_pct is the simple average of the ad-valorem national tariff lines under the HS6 code;
+ * na_lines counts lines with no ad-valorem rate (specific duties, e.g. "₹/kg"), which the average leaves out.
+ */
 export const tariffs = pgTable(
   "tariffs",
   {
     id: serial("id").primaryKey(),
     importerIso3: text("importer_iso3").notNull(),
-    exporterIso3: text("exporter_iso3").notNull(), // or "MFN"
+    exporterIso3: text("exporter_iso3").notNull(), // "MFN" (applies to all WTO members) or "IND"
     hs6: text("hs6").notNull(),
     ratePct: doublePrecision("rate_pct").notNull(),
-    tariffType: text("tariff_type").notNull(), // MFN | preferential | FTA name
+    tariffType: text("tariff_type").notNull(), // MFN | PREF
     year: integer("year").notNull(),
     source: text("source").notNull(),
+    minRatePct: doublePrecision("min_rate_pct"),
+    maxRatePct: doublePrecision("max_rate_pct"),
+    lines: integer("lines"),
+    naLines: integer("na_lines"),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("tariffs_natural_key_uq").on(t.importerIso3, t.exporterIso3, t.hs6, t.tariffType, t.year, t.source)],
 );

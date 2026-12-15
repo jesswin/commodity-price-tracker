@@ -12,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     entry("/", 1),
     ...["/states", "/commodities", "/markets", "/export"].map((x) => entry(x, 0.8)),
-    ...hs.map((x) => entry(`/export/${x.code}`, 0.6)),
+    ...hs.flatMap((x) => [entry(`/export/${x.code}`, 0.6), entry(`/export/${x.code}/profit`, 0.4)]),
     ...p.states.map((x) => entry(x, 0.8)),
     ...p.commodities.map((x) => entry(x, 0.8)),
     ...p.stateCommodities.map((x) => entry(x, 0.7)),
