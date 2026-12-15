@@ -82,7 +82,7 @@ Postgres instead.
 - Locally: `npm run ingest`
 - Manually against a deployment:
   `curl -H "Authorization: Bearer $CRON_SECRET" https://your-site/api/cron/ingest`
-- Automatically: Vercel Cron (`vercel.json`) calls the route once a day at 13:30 UTC (7 PM IST). Hobby plans allow only daily crons, so a `partial` run is finished by the next day's run, or trigger one manually (above).
+- Automatically: Vercel Cron (`vercel.json`) calls `/api/cron/daily` once a day at 13:30 UTC (7 PM IST). It runs the mandi, Comtrade and FX + WITS jobs in parallel, each with its own time budget. Alerts run separately at 04:00 UTC. That is 2 cron jobs in total, which fits the Hobby plan. A `partial` run is finished by the next day's run, or trigger one manually (above).
 
 ## Deploying to Vercel
 
@@ -99,10 +99,9 @@ Postgres instead.
    (and `npm run ingest:tariffs` for duties and FX)
 5. Deploy. The build reads the database to prerender pages, so `DATABASE_URL` must be set for builds.
 
-> **Vercel plan note:** the Hobby plan only allows cron jobs that run **once a day**. The 3-hourly
-> schedule in `vercel.json` needs a Pro plan. On Hobby, either change the schedule to daily
-> (e.g. `"30 12 * * *"`, which is 6 PM IST, after most markets report) or call the endpoint every 3 hours
-> from another scheduler (e.g. a GitHub Actions `schedule` workflow running the `curl` above).
+> **Vercel plan note:** the Hobby plan only allows cron jobs that run **once a day**, so `vercel.json`
+> uses just two: `/api/cron/daily` (all data jobs) and `/api/cron/alerts`. The single-job routes
+> (`/api/cron/ingest`, `/trade`, `/tariffs`) are kept for manual `curl` runs and are not scheduled.
 
 ## Project layout
 
@@ -110,9 +109,10 @@ Postgres instead.
 proxy.ts             rewrites each page request to /<lang>/… from the `lang` cookie (URLs never change)
 app/                 routes (App Router)
   [lang]/            every page, under a language root segment (en, hi, mr, gu, ta, te)
-  api/cron/ingest    protected ingestion endpoint (Vercel Cron)
-  api/cron/trade     protected Comtrade ingestion endpoint (Vercel Cron, daily)
-  api/cron/tariffs   protected WITS tariff + Frankfurter FX ingestion endpoint (Vercel Cron, daily)
+  api/cron/daily     protected daily job: mandi + Comtrade + FX/WITS in parallel (Vercel Cron)
+  api/cron/ingest    protected mandi ingestion endpoint (manual)
+  api/cron/trade     protected Comtrade ingestion endpoint (manual)
+  api/cron/tariffs   protected WITS tariff + FX ingestion endpoint (manual)
   api/cron/alerts    protected email-alerts job (Vercel Cron, daily, after the data jobs)
   api/alerts/unsubscribe  one-click unsubscribe (RFC 8058)
   [lang]/export/countries, [lang]/export/country/[iso3]   country pages
