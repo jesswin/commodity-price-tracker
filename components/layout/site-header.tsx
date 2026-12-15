@@ -21,7 +21,7 @@ export async function SiteHeader() {
           </span>
         </Link>
         <TopNav />
-        <div className="flex flex-1 justify-end"><CommandMenu /></div>
+        <div className="flex min-w-10 flex-1 justify-end"><CommandMenu /></div>
         <LanguageSwitcher />
         <ThemeToggle />
       </div>

@@ -1,3 +1,4 @@
+import { eximHi } from "./exim";
 import type { Messages } from "./en";
 
 const hi: Messages = {
@@ -8,7 +9,7 @@ const hi: Messages = {
     defaultTitle: "मंडी भाव: पूरे भारत के रोज़ाना मंडी भाव",
     description: "भारत के हर राज्य, ज़िले और मंडी में हर जिंस के आज के थोक APMC मंडी भाव। डेटा AGMARKNET से।",
   },
-  nav: { dashboard: "होम", states: "राज्य", commodities: "जिंसें", markets: "मंडियाँ", watchlist: "वॉचलिस्ट" },
+  nav: { dashboard: "होम", states: "राज्य", commodities: "जिंसें", markets: "मंडियाँ", export: "निर्यात", watchlist: "वॉचलिस्ट" },
   header: {
     search: "मंडी, फ़सल खोजें…",
     searchTitle: "खोजें",
@@ -314,6 +315,7 @@ const hi: Messages = {
     termsQ: "न्यूनतम, अधिकतम और मॉडल भाव का क्या मतलब है?",
     termsA: "न्यूनतम और अधिकतम उस दिन मंडी में चुकाए गए सबसे कम और सबसे ज़्यादा भाव हैं। मॉडल भाव वह भाव है जिस पर सबसे ज़्यादा उपज बिकी। सभी भाव ₹ प्रति क्विंटल (100 किलो) में हैं।",
   },
+  exim: eximHi,
 };
 
 export default hi;

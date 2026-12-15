@@ -34,6 +34,7 @@ Postgres instead.
 | `DATA_GOV_RESOURCE_ID` | no | Override the AGMARKNET resource (default in `lib/config.ts`). |
 | `NEXT_PUBLIC_SITE_URL` | no | Canonical site URL for sitemap / canonical links. On Vercel the production domain is used automatically. |
 | `DB_POOL_MAX` | no | Connections per server instance (default 3). |
+| `COMTRADE_API_KEY` | for Export markets | UN Comtrade subscription key (free tier: ~500 calls/day). **Server-side only.** Without it, `ingest:trade` falls back to Comtrade's public preview API (1 year, 500 rows per call), which is enough to try the pages locally. |
 
 ### Getting a data.gov.in API key
 
@@ -84,12 +85,13 @@ Postgres instead.
 1. Create a Postgres database ([Neon](https://neon.tech) or [Supabase](https://supabase.com) free tier)
    and copy its connection string. For Supabase use the **transaction pooler** URL (port 6543); the
    app already disables prepared statements for pooler compatibility.
-2. Import the repo in Vercel and set `DATA_GOV_API_KEY`, `DATABASE_URL` and `CRON_SECRET` for
+2. Import the repo in Vercel and set `DATA_GOV_API_KEY`, `DATABASE_URL`, `CRON_SECRET` and `COMTRADE_API_KEY` for
    Production (and Preview if you use it).
 3. Run migrations against the production DB once from your machine:
    `DATABASE_URL="postgres://…" npm run db:migrate`
 4. Seed today's data so the first build has something to show:
-   `DATABASE_URL="postgres://…" npm run ingest`
+   `DATABASE_URL="postgres://…" npm run ingest`, and for Export markets
+   `DATABASE_URL="postgres://…" npm run seed:exim && DATABASE_URL="postgres://…" npm run ingest:trade`
 5. Deploy. The build reads the database to prerender pages, so `DATABASE_URL` must be set for builds.
 
 > **Vercel plan note:** the Hobby plan only allows cron jobs that run **once a day**. The 3-hourly
@@ -104,6 +106,8 @@ proxy.ts             rewrites each page request to /<lang>/… from the `lang` c
 app/                 routes (App Router)
   [lang]/            every page, under a language root segment (en, hi, mr, gu, ta, te)
   api/cron/ingest    protected ingestion endpoint (Vercel Cron)
+  api/cron/trade     protected Comtrade ingestion endpoint (Vercel Cron, daily)
+  [lang]/export      Export markets: product list and /export/[hs] (Market Finder, Price Benchmark)
   api/export         CSV export of the current table view
   api/watchlist      latest prices for a watchlist (list lives in the browser)
   api/search-index   data for the ⌘K palette
@@ -147,6 +151,48 @@ English, Hindi, Marathi, Gujarati, Tamil and Telugu, picked from the language me
 | `npm run db:migrate` | Apply migrations to `DATABASE_URL` |
 | `npm run db:studio` | Browse the DB with Drizzle Studio |
 | `npm run ingest` | Run one ingestion |
+| `npm run seed:exim` | Load HS codes and countries from Comtrade's reference files (safe to re-run) |
+| `npm run ingest:trade` | Work through the Comtrade call queue (`-- --only 1202,1508`, `-- --max-calls 20`) |
+| `npm test` | Unit tests (Node's built-in runner): parser, trade maths, product search |
+| `npm run build:map` | Rebuild `public/geo/world.json` (only if you change the map) |
+
+## Export markets (EXIM, Phase 1)
+
+`/export` lists ~50 farm product groups (HS 4-digit, with their 6-digit codes). Each product page
+(`/export/1202`) shows, for a chosen year:
+
+- **Market finder**: importing countries ranked by value, with 5-year growth (CAGR), the average price paid
+  ($/kg, CIF), India's share and rank, and the top supplier. A world map and the table highlight together
+  on hover; on phones the table becomes cards. A callout lists big markets where India's share fell over
+  five years.
+- **Price benchmark**: per destination, $/kg paid for India's goods vs the market average and the cheapest
+  big rival; plus a trend of India's export price (FOB) against the world's average import price (CIF), and
+  India's monthly exports.
+
+Every chart and table carries a "Data as of … · Source: UN Comtrade" badge; jargon (HS code, CIF, FOB,
+CAGR, unit value) has a tap-to-explain popover. Products are in ⌘K search by code, English or Hindi name,
+with typo tolerance ("groundnot", "moongphali").
+
+**Data.** Only the documented UN Comtrade API is used; nothing is scraped. `lib/exim/ingest-trade.ts` plans
+the calls it needs into `trade_fetch_queue` (importers' totals × 6 years, India's exports by destination,
+importers × suppliers for the latest year, the year before and five years back, India monthly), then works
+through them in priority order within a daily budget (480 calls), spacing calls, retrying with backoff and
+honouring HTTP 429. Calls that hit the row cap are split. Every write is an upsert on the natural key and
+every run is logged in `ingestion_runs`, so jobs can be stopped and re-run safely. Recent periods are
+re-fetched weekly (countries revise and late reporters fill in), the rest monthly. The Vercel cron runs
+~4 minutes a day; run `npm run ingest:trade` locally for a first full load (~70 calls).
+
+Unit values are value ÷ net weight. Missing weights stay missing (never 0), and prices that are clear
+reporting errors (log-scale outliers) are flagged in the market table and dropped from the benchmark.
+India's share comes from the importer's own data; where that is missing it falls back to India's export
+data (marked \*).
+
+**Tariffs (Phase 2)** will come from WITS only (no WTO API), with a clear "tariff data not available" state
+wherever WITS has no rate.
+
+> **Licence.** The Comtrade free tier is licensed for **internal use only**. A public launch of the Export
+> pages needs a paid Comtrade subscription that permits redistribution (see the TODO in
+> `lib/exim/comtrade.ts`).
 
 ## Features
 

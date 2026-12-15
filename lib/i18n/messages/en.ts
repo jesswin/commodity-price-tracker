@@ -1,3 +1,4 @@
+import { eximEn } from "./exim";
 // English UI text. Every other language file must have exactly this shape (TypeScript enforces it).
 // {name} placeholders are filled by fmt(); { one, other } pairs are picked by plural().
 
@@ -9,7 +10,7 @@ const en = {
     defaultTitle: "Mandi Bhav: Daily Mandi Prices Across India",
     description: "Today's wholesale APMC mandi prices for every commodity, state, district and market in India. Data from AGMARKNET.",
   },
-  nav: { dashboard: "Home", states: "States", commodities: "Commodities", markets: "Markets", watchlist: "Watchlist" },
+  nav: { dashboard: "Home", states: "States", commodities: "Commodities", markets: "Markets", export: "Export", watchlist: "Watchlist" },
   header: {
     search: "Search mandis, crops…",
     searchTitle: "Search",
@@ -315,6 +316,7 @@ const en = {
     termsQ: "What do min, max and modal price mean?",
     termsA: "Min and max are the lowest and highest prices paid at the mandi that day. The modal price is the price at which most of the produce was traded. All are in ₹ per quintal (100 kg).",
   },
+  exim: eximEn,
 };
 
 export type Messages = typeof en;

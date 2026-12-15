@@ -24,10 +24,10 @@ function Pills({ pathname }: { pathname: string | null }) {
           <li key={item.href}>
             <Link href={item.href} aria-current={active ? "page" : undefined}
               className={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors",
+                "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors",
                 active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
               )}>
-              <item.icon className="size-4" aria-hidden />
+              <item.icon className="hidden size-4 2xl:block" aria-hidden />
               {m.nav[item.key]}
             </Link>
           </li>
@@ -41,7 +41,7 @@ function Pills({ pathname }: { pathname: string | null }) {
 export function TopNav() {
   const { m } = useI18n();
   return (
-    <nav aria-label={m.site.name} className="hidden lg:block">
+    <nav aria-label={m.site.name} className="hidden min-w-0 shrink overflow-x-auto [scrollbar-width:none] lg:block">
       <Suspense fallback={<Pills pathname={null} />}><ActivePills /></Suspense>
     </nav>
   );
@@ -52,7 +52,7 @@ function Tabs({ pathname }: { pathname: string | null }) {
   const { m } = useI18n();
   return (
     <ul className="grid grid-cols-5">
-      {NAV_ITEMS.map((item) => {
+      {NAV_ITEMS.filter((i) => !i.desktopOnly).map((item) => {
         const active = isActive(item.href, pathname);
         return (
           <li key={item.href}>

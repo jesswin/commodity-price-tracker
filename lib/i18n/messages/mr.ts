@@ -1,3 +1,4 @@
+import { eximMr } from "./exim";
 import type { Messages } from "./en";
 
 const mr: Messages = {
@@ -8,7 +9,7 @@ const mr: Messages = {
     defaultTitle: "मंडी भाव: संपूर्ण भारतातील दररोजचे बाजारभाव",
     description: "भारतातील प्रत्येक राज्य, जिल्हा आणि बाजार समितीतील प्रत्येक शेतमालाचे आजचे घाऊक APMC बाजारभाव. माहिती AGMARKNET कडून.",
   },
-  nav: { dashboard: "मुख्यपृष्ठ", states: "राज्ये", commodities: "शेतमाल", markets: "बाजार समित्या", watchlist: "वॉचलिस्ट" },
+  nav: { dashboard: "मुख्यपृष्ठ", states: "राज्ये", commodities: "शेतमाल", markets: "बाजार समित्या", export: "निर्यात", watchlist: "वॉचलिस्ट" },
   header: {
     search: "बाजार, पिके शोधा…",
     searchTitle: "शोधा",
@@ -314,6 +315,7 @@ const mr: Messages = {
     termsQ: "किमान, कमाल आणि मॉडल भाव म्हणजे काय?",
     termsA: "किमान आणि कमाल म्हणजे त्या दिवशी बाजारात दिलेले सर्वात कमी आणि सर्वात जास्त भाव. मॉडल भाव म्हणजे ज्या भावाने सर्वाधिक माल विकला गेला तो भाव. सर्व भाव ₹ प्रति क्विंटल (100 किलो) मध्ये आहेत.",
   },
+  exim: eximMr,
 };
 
 export default mr;

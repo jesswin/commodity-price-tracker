@@ -1,3 +1,4 @@
+import { eximGu } from "./exim";
 import type { Messages } from "./en";
 
 const gu: Messages = {
@@ -8,7 +9,7 @@ const gu: Messages = {
     defaultTitle: "મંડી ભાવ: સમગ્ર ભારતના દૈનિક બજાર ભાવ",
     description: "ભારતના દરેક રાજ્ય, જિલ્લા અને યાર્ડમાં દરેક જણસના આજના જથ્થાબંધ APMC બજાર ભાવ. માહિતી AGMARKNET પરથી.",
   },
-  nav: { dashboard: "હોમ", states: "રાજ્યો", commodities: "જણસો", markets: "માર્કેટ યાર્ડ", watchlist: "વોચલિસ્ટ" },
+  nav: { dashboard: "હોમ", states: "રાજ્યો", commodities: "જણસો", markets: "માર્કેટ યાર્ડ", export: "નિકાસ", watchlist: "વોચલિસ્ટ" },
   header: {
     search: "યાર્ડ, પાક શોધો…",
     searchTitle: "શોધો",
@@ -314,6 +315,7 @@ const gu: Messages = {
     termsQ: "નીચો, ઊંચો અને મોડલ ભાવ એટલે શું?",
     termsA: "નીચો અને ઊંચો એટલે તે દિવસે યાર્ડમાં ચૂકવાયેલા સૌથી ઓછા અને સૌથી વધુ ભાવ. મોડલ ભાવ એટલે જે ભાવે સૌથી વધુ માલ વેચાયો તે ભાવ. બધા ભાવ ₹ પ્રતિ ક્વિન્ટલ (100 કિલો)માં છે.",
   },
+  exim: eximGu,
 };
 
 export default gu;

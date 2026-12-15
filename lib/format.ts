@@ -58,3 +58,37 @@ export function formatDateTimeIST(d: Date | string, lang: Lang = "en"): string {
   const s = dtf("datetime", lang).format(new Date(d));
   return `${lang === "en" ? s.replace(" am", " AM").replace(" pm", " PM") : s} IST`;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Trade (USD) figures. Short forms for tables; the full value goes in a title/tooltip.
+
+const usdFull = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+
+/** $874.4M, $1.2B, $35K. */
+export function formatUSDShort(v: number): string {
+  const a = Math.abs(v);
+  const [d, s] = a >= 1e9 ? [1e9, "B"] : a >= 1e6 ? [1e6, "M"] : a >= 1e3 ? [1e3, "K"] : [1, ""];
+  const n = v / d;
+  return `$${n.toFixed(s && Math.abs(n) < 100 ? 1 : 0)}${s}`;
+}
+
+/** $874,445,045 */
+export const formatUSD = (v: number) => usdFull.format(v);
+
+/** $1.29/kg */
+export function formatUsdPerKg(v: number): string {
+  return `$${v.toFixed(v < 10 ? 2 : 1)}/kg`;
+}
+
+/** 676,007 tonnes or 850 kg. */
+export function formatWeight(kg: number): string {
+  return kg >= 1000 ? `${formatNumber(Math.round(kg / 1000))} t` : `${formatNumber(Math.round(kg))} kg`;
+}
+
+/** ₹ in lakh / crore: ₹7,250 Cr, ₹3.4 L. */
+export function formatINRShort(v: number): string {
+  const a = Math.abs(v);
+  if (a >= 1e7) return `₹${formatNumber(Math.round(v / 1e7))} Cr`;
+  if (a >= 1e5) return `₹${(v / 1e5).toFixed(1)} L`;
+  return formatINR(v);
+}

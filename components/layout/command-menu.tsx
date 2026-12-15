@@ -2,7 +2,7 @@
 
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Map as MapIcon, Search, Store } from "lucide-react";
+import { Globe, Map as MapIcon, Search, Store } from "lucide-react";
 import { ProduceImage } from "@/components/price/produce-image";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +17,7 @@ import {
 import { useI18n } from "@/components/i18n/i18n-provider";
 import { NAV_ITEMS } from "@/lib/nav";
 import type { SearchIndex } from "@/lib/queries-types";
+import { searchProducts } from "@/lib/exim/search";
 
 /**
  * Substring matching for names (cmdk's default fuzzy match ranks "Green Gram Dal" for "gondal").
@@ -59,6 +60,8 @@ export function CommandMenu() {
     commodities: index ? top(index.commodities, (c) => [`${c.name} ${c.alt ?? ""}`, c.category], q, q ? 8 : 6) : [],
     states: index ? top(index.states, (s) => [`${s.name} ${s.alt ?? ""}`], q, q ? 6 : 0) : [],
     markets: index ? top(index.markets, (x) => [x.name, x.sub], q, q ? 8 : 0) : [],
+    // HS codes, names and Hindi keywords, with typo tolerance ("groundnot" → Groundnuts).
+    products: index?.products && q ? searchProducts(index.products, q, 6) : [],
   }), [index, q, m]);
 
   useEffect(() => {
@@ -92,11 +95,11 @@ export function CommandMenu() {
         variant="outline"
         onClick={() => setOpen(true)}
         aria-label={m.header.search}
-        className="h-10 w-10 justify-center gap-2 rounded-lg bg-card px-0 text-muted-foreground sm:w-64 sm:justify-start sm:px-4"
+        className="h-10 w-10 justify-center gap-2 rounded-lg bg-card px-0 text-muted-foreground sm:w-full sm:max-w-64 sm:min-w-10 sm:justify-start sm:px-3"
       >
         <Search className="size-4" />
-        <span className="hidden truncate sm:inline">{m.header.search}</span>
-        <kbd className="ml-auto hidden rounded border bg-muted px-1.5 font-mono text-[10px] sm:inline-block">
+        <span className="hidden min-w-0 truncate sm:inline">{m.header.search}</span>
+        <kbd className="ml-auto hidden rounded border bg-muted px-1.5 font-mono text-[10px] xl:inline-block">
           ⌘K
         </kbd>
       </Button>
@@ -122,6 +125,17 @@ export function CommandMenu() {
                     <ProduceImage slug={c.slug} category={c.category} size={24} />
                     <span className="truncate">{c.name}</span>
                     <span className="ml-auto text-xs text-muted-foreground">{c.category}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+            {results.products.length > 0 && (
+              <CommandGroup heading={m.nav.export}>
+                {results.products.map((p) => (
+                  <CommandItem key={p.code} value={`hs:${p.code}`} onSelect={() => go(`/export/${p.code}`)}>
+                    <Globe className="size-4" />
+                    <span className="font-mono text-xs text-muted-foreground tabular-nums">{p.code}</span>
+                    <span className="truncate">{p.name}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>

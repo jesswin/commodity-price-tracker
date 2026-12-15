@@ -1,3 +1,4 @@
+import { eximTe } from "./exim";
 import type { Messages } from "./en";
 
 const te: Messages = {
@@ -8,7 +9,7 @@ const te: Messages = {
     defaultTitle: "మండీ ధరలు: భారతదేశం అంతటా రోజువారీ మార్కెట్ ధరలు",
     description: "భారతదేశంలోని ప్రతి రాష్ట్రం, జిల్లా, మార్కెట్‌లో ప్రతి సరుకు నేటి టోకు APMC మార్కెట్ ధరలు. సమాచారం AGMARKNET నుండి.",
   },
-  nav: { dashboard: "హోమ్", states: "రాష్ట్రాలు", commodities: "సరుకులు", markets: "మార్కెట్లు", watchlist: "వాచ్‌లిస్ట్" },
+  nav: { dashboard: "హోమ్", states: "రాష్ట్రాలు", commodities: "సరుకులు", markets: "మార్కెట్లు", export: "ఎగుమతి", watchlist: "వాచ్‌లిస్ట్" },
   header: {
     search: "మార్కెట్లు, పంటలు వెతకండి…",
     searchTitle: "వెతకండి",
@@ -314,6 +315,7 @@ const te: Messages = {
     termsQ: "కనిష్ఠ, గరిష్ఠ, మోడల్ ధర అంటే ఏమిటి?",
     termsA: "కనిష్ఠ, గరిష్ఠ ధరలు ఆ రోజు మార్కెట్‌లో చెల్లించిన అతి తక్కువ, అతి ఎక్కువ ధరలు. ఎక్కువ సరుకు ఏ ధరకు అమ్ముడైందో అదే మోడల్ ధర. అన్నీ క్వింటాల్ (100 కిలో) కు ₹ లో ఉన్నాయి.",
   },
+  exim: eximTe,
 };
 
 export default te;

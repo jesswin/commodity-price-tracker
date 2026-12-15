@@ -1,9 +1,12 @@
 import {
+  boolean,
   date,
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgTable,
+  primaryKey,
   serial,
   text,
   timestamp,
@@ -97,3 +100,146 @@ export const ingestRuns = pgTable("ingest_runs", {
   skipped: integer("skipped").notNull().default(0),
   error: text("error"),
 });
+
+// =============================================================================================
+// Export / import intelligence (EXIM). Trade data comes from documented APIs only (UN Comtrade
+// in Phase 1); nothing is scraped. All writes are upserts, so every job can be re-run safely.
+
+/** HS product codes we track. `tracked` marks the seed scope that the ingestion jobs fetch. */
+export const hsCodes = pgTable(
+  "hs_codes",
+  {
+    code: text("code").primaryKey(), // "1202", "120241"
+    level: integer("level").notNull(), // 2 | 4 | 6 | 8
+    parentCode: text("parent_code"),
+    description: text("description").notNull(), // official HS text
+    name: text("name"), // short plain-language name, e.g. "Groundnuts"
+    keywords: text("keywords").array().notNull().default([]), // English + common Hindi names
+    agmarknetCommodity: text("agmarknet_commodity"), // commodities.slug of the matching mandi commodity
+    tracked: boolean("tracked").notNull().default(false),
+  },
+  (t) => [index("hs_codes_parent_idx").on(t.parentCode)],
+);
+
+/** Countries and Comtrade areas. Codes come from Comtrade's reference files, never hard-coded. */
+export const countries = pgTable("countries", {
+  iso3: text("iso3").primaryKey(), // ISO 3166 alpha-3, or Comtrade's own code for areas ("WLD" = World, "S19"…)
+  iso2: text("iso2"),
+  name: text("name").notNull(),
+  region: text("region"),
+  comtradeCode: integer("comtrade_code").notNull().unique(),
+  isGroup: boolean("is_group").notNull().default(false), // World, EU, "Areas nes"… never ranked as a market
+});
+
+export const tradeFlows = pgTable(
+  "trade_flows",
+  {
+    id: serial("id").primaryKey(),
+    reporterIso3: text("reporter_iso3").notNull(),
+    partnerIso3: text("partner_iso3").notNull(), // "WLD" = World
+    hsCode: text("hs_code").notNull(),
+    flow: text("flow").notNull(), // export | import
+    freq: text("freq").notNull(), // A | M
+    period: text("period").notNull(), // "2023" or "202301"
+    valueUsd: doublePrecision("value_usd").notNull(), // as reported: imports CIF, exports FOB
+    qty: doublePrecision("qty"),
+    qtyUnit: text("qty_unit"),
+    netWeightKg: doublePrecision("net_weight_kg"),
+    source: text("source").notNull(),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("trade_flows_natural_key_uq").on(t.reporterIso3, t.partnerIso3, t.hsCode, t.flow, t.freq, t.period, t.source),
+    index("trade_flows_hs_flow_idx").on(t.hsCode, t.flow, t.freq, t.period),
+    index("trade_flows_partner_idx").on(t.partnerIso3, t.hsCode),
+  ],
+);
+
+/** Phase 2 (Duty Check). */
+export const tariffs = pgTable(
+  "tariffs",
+  {
+    id: serial("id").primaryKey(),
+    importerIso3: text("importer_iso3").notNull(),
+    exporterIso3: text("exporter_iso3").notNull(), // or "MFN"
+    hs6: text("hs6").notNull(),
+    ratePct: doublePrecision("rate_pct").notNull(),
+    tariffType: text("tariff_type").notNull(), // MFN | preferential | FTA name
+    year: integer("year").notNull(),
+    source: text("source").notNull(),
+  },
+  (t) => [uniqueIndex("tariffs_natural_key_uq").on(t.importerIso3, t.exporterIso3, t.hs6, t.tariffType, t.year, t.source)],
+);
+
+/** Phase 2 (Profit Calculator). */
+export const fxRates = pgTable(
+  "fx_rates",
+  {
+    date: date("date", { mode: "string" }).notNull(),
+    base: text("base").notNull(),
+    quote: text("quote").notNull(),
+    rate: doublePrecision("rate").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.date, t.base, t.quote] })],
+);
+
+/** Phase 3 (compliance checklist). Seeded by hand, editable in admin. */
+export const complianceRequirements = pgTable("compliance_requirements", {
+  id: serial("id").primaryKey(),
+  hsPrefix: text("hs_prefix").notNull(),
+  countryIso3: text("country_iso3"), // null = all destinations
+  docName: text("doc_name").notNull(),
+  authority: text("authority").notNull(),
+  link: text("link"),
+  notes: text("notes"),
+});
+
+/** Phase 3. The app has no accounts yet; user_id is reserved for when it does. */
+export const eximWatchlists = pgTable(
+  "watchlists",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    hsCode: text("hs_code").notNull(),
+    countryIso3: text("country_iso3"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("watchlists_user_hs_country_uq").on(t.userId, t.hsCode, t.countryIso3)],
+);
+
+/** One row per run of any EXIM ingestion job (the mandi job keeps its own ingest_runs). */
+export const ingestionRuns = pgTable("ingestion_runs", {
+  id: serial("id").primaryKey(),
+  source: text("source").notNull(), // comtrade | wits | wto | fx | tradestat
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+  status: text("status").notNull(), // running | success | partial | failed
+  rowsUpserted: integer("rows_upserted").notNull().default(0),
+  calls: integer("calls").notNull().default(0),
+  error: text("error"),
+});
+
+/**
+ * Planned API calls. Jobs plan their calls here, then work through them within the daily API
+ * budget; anything left over is picked up by the next run (resume support).
+ */
+export const tradeFetchQueue = pgTable(
+  "trade_fetch_queue",
+  {
+    id: serial("id").primaryKey(),
+    source: text("source").notNull(),
+    taskKey: text("task_key").notNull(), // stable hash of the params: re-planning never duplicates a call
+    params: jsonb("params").notNull(),
+    priority: integer("priority").notNull().default(100), // lower runs first
+    status: text("status").notNull().default("pending"), // pending | done | failed | split
+    attempts: integer("attempts").notNull().default(0),
+    rows: integer("rows"),
+    lastError: text("last_error"),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("trade_fetch_queue_key_uq").on(t.source, t.taskKey),
+    index("trade_fetch_queue_pick_idx").on(t.status, t.priority, t.nextAttemptAt),
+  ],
+);

@@ -101,4 +101,6 @@ export type SearchIndex = {
   states: (Option & { alt?: string })[];
   markets: { slug: string; name: string; href: string; sub: string }[];
   commodities: (Option & { category: string; alt?: string })[];
+  /** HS codes for the Export pages: "1202", "groundnut", "moongphali". */
+  products?: { code: string; name: string; keywords: string[]; level: number }[];
 };

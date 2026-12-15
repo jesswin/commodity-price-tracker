@@ -1,0 +1,211 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowRight, TrendingDown } from "lucide-react";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { PageHeader } from "@/components/layout/page-header";
+import { DetailSkeleton } from "@/components/detail/detail-skeleton";
+import { BenchmarkTable } from "@/components/exim/benchmark-table";
+import { MarketFinder } from "@/components/exim/market-finder";
+import { SourceBadge } from "@/components/exim/source-badge";
+import { Term } from "@/components/exim/term";
+import { MonthlyBars, PriceTrendChart } from "@/components/exim/trade-charts";
+import { formatUSD, formatUSDShort, formatUsdPerKg } from "@/lib/format";
+import { getI18n, getLocale } from "@/lib/i18n/server";
+import { countryName } from "@/lib/exim/names";
+import {
+  getHs, getHsChildren, getIndiaMonthly, getMarkets, getPriceBenchmark, getPriceTrend, getTradeYears, SOURCE_NAME,
+} from "@/lib/exim/queries";
+import { cn } from "@/lib/utils";
+
+type Props = PageProps<"/[lang]/export/[hs]">;
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { hs } = await params;
+  const [info, years, t] = await Promise.all([getHs(hs), getTradeYears(hs), getI18n()]);
+  if (!info) return { title: t.m.exim.notFound, robots: { index: false } };
+  const v = { name: info.name ?? info.description, code: info.code, year: years.defaultYear ?? "" };
+  return {
+    title: t.f(t.m.exim.metaTitle, v),
+    description: t.f(t.m.exim.metaDescription, v),
+    alternates: { canonical: `/export/${info.code}` },
+  };
+}
+
+function Section({ id, title, hint, badge, children }: { id: string; title: string; hint?: React.ReactNode; badge: string; children: React.ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="space-y-3">
+      <div className="space-y-1">
+        <h2 id={id} className="font-display text-xl font-semibold tracking-tight">{title}</h2>
+        {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+      </div>
+      {children}
+      <SourceBadge text={badge} />
+    </section>
+  );
+}
+
+function Kpi({ label, value, title, children }: { label: React.ReactNode; value: string; title?: string; children?: React.ReactNode }) {
+  return (
+    <div className="rounded-2xl border bg-card p-4">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 font-display text-2xl font-bold tracking-tight tabular-nums" title={title}>{value}</p>
+      {children}
+    </div>
+  );
+}
+
+async function ExportProduct({ params, searchParams }: Props) {
+  const { hs } = await params;
+  const [info, t, locale] = await Promise.all([getHs(hs), getI18n(), getLocale()]);
+  if (!info) notFound();
+  const e = t.m.exim;
+  const name = info.name ?? info.description;
+  const { years, defaultYear } = await getTradeYears(hs);
+  const sp = await searchParams;
+  const asked = Number(Array.isArray(sp.year) ? sp.year[0] : sp.year);
+  const year = years.includes(asked) ? asked : defaultYear;
+
+  const [children, parent] = await Promise.all([
+    info.level === 4 ? getHsChildren(hs) : Promise.resolve([]),
+    info.parentCode && info.level === 6 ? getHs(info.parentCode) : Promise.resolve(null),
+  ]);
+
+  const header = (
+    <div className="space-y-3">
+      <Breadcrumbs items={[{ name: e.indexTitle, href: "/export" }, ...(parent ? [{ name: parent.name ?? parent.code, href: `/export/${parent.code}` }] : []), { name }]} />
+      <PageHeader produce={info.agmarknetCommodity ? { slug: info.agmarknetCommodity, category: "" } : undefined} title={name} description={info.description} />
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="rounded-md bg-muted px-2 py-1 font-mono text-xs tabular-nums">
+          <Term id="hs">{t.f(e.hsCode, { code: info.code })}</Term>
+        </span>
+        {info.agmarknetCommodity && (
+          <Link href={`/commodity/${info.agmarknetCommodity}`} className="inline-flex h-8 items-center gap-1 rounded-lg border bg-card px-3 text-xs font-medium hover:bg-accent">
+            {e.mandiLink} <ArrowRight className="size-3.5" aria-hidden />
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+
+  if (!year) {
+    return (
+      <div className="space-y-8">
+        {header}
+        <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">{e.empty}</p>
+      </div>
+    );
+  }
+
+  const [markets, bench, trend, monthly] = await Promise.all([
+    getMarkets(hs, year), getPriceBenchmark(hs, year), getPriceTrend(hs), getIndiaMonthly(hs),
+  ]);
+  const local = (iso3: string, iso2: string | null, fallback: string) => (iso3 === "WLD" ? fallback : countryName(locale, iso2, fallback));
+  const rows = markets.map((r) => ({
+    ...r, name: local(r.iso3, r.iso2, r.name),
+    topSupplier: r.topSupplier ? { ...r.topSupplier, name: r.topSupplier.iso3 === "IND" ? t.m.common.india : r.topSupplier.name } : null,
+  }));
+  const iso2Of = new Map(markets.map((m) => [m.iso3, m.iso2]));
+  const benchRows = bench.map((b) => ({
+    ...b, localName: local(b.iso3, b.iso2, b.name),
+    competitorName: b.competitor ? local(b.competitor.iso3, iso2Of.get(b.competitor.iso3) ?? null, b.competitor.name) : null,
+  }));
+
+  const worldTotal = rows.reduce((s, r) => s + r.importsUsd, 0);
+  const trendYear = trend.find((p) => p.year === year);
+  const indiaYear = trendYear?.indiaUsd ?? null;
+  // Big markets (top 20 by size) where India's share fell by ≥1 point over five years.
+  const losing = rows.slice(0, 20)
+    .filter((r) => r.indiaSharePct !== null && r.indiaSharePrevPct !== null && r.indiaSharePrevPct - r.indiaSharePct >= 1)
+    .sort((a, b) => (b.indiaSharePrevPct! - b.indiaSharePct!) - (a.indiaSharePrevPct! - a.indiaSharePct!))
+    .slice(0, 4);
+  const badge = (period: string | number) => t.f(e.source, { period, source: SOURCE_NAME });
+  const lastMonth = monthly.at(-1)?.period;
+
+  return (
+    <div className="space-y-10">
+      {header}
+
+      <nav aria-label={e.year} className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-xs text-muted-foreground">{e.year}</span>
+        {[...years].sort((a, b) => a - b).map((y) => (
+          <Link key={y} href={y === defaultYear ? `/export/${hs}` : `/export/${hs}?year=${y}`} scroll={false}
+            aria-current={y === year ? "page" : undefined}
+            className={cn("h-8 rounded-lg border px-2.5 text-xs leading-8 font-medium tabular-nums",
+              y === year ? "border-foreground bg-foreground text-background" : "bg-card text-muted-foreground hover:bg-accent")}>
+            {y}
+          </Link>
+        ))}
+      </nav>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi label={<>{t.f(e.kpiWorld, { year })} (USD)</>} value={formatUSDShort(worldTotal)} title={formatUSD(worldTotal)} />
+        <Kpi label={<>{t.f(e.kpiIndia, { year })} (USD, <Term id="fob" />)</>} value={indiaYear ? formatUSDShort(indiaYear) : "–"} title={indiaYear ? formatUSD(indiaYear) : undefined} />
+        <Kpi label={e.kpiMarkets} value={String(rows.length)} />
+        <Kpi label={<>{e.kpiIndiaPrice} (<Term id="fob" />)</>} value={trendYear?.indiaFob ? formatUsdPerKg(trendYear.indiaFob) : "–"} />
+      </div>
+
+      {losing.length > 0 && (
+        <aside aria-labelledby="losing" className="rounded-2xl border border-down/30 bg-down/5 p-4 sm:p-5">
+          <h2 id="losing" className="flex items-center gap-2 font-display text-lg font-semibold">
+            <TrendingDown className="size-5 text-down" aria-hidden /> {e.losingTitle}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t.f(e.losingHint, { from: year - 5, to: year })}</p>
+          <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {losing.map((r) => (
+              <li key={r.iso3} className="flex items-baseline justify-between gap-3 rounded-xl bg-card px-3 py-2 text-sm">
+                <span className="font-medium">{r.name}</span>
+                <span className="tabular-nums text-muted-foreground">
+                  {r.indiaSharePrevPct!.toFixed(1)}% → <span className="font-semibold text-down">{r.indiaSharePct!.toFixed(1)}%</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )}
+
+      <Section id="finder" title={e.finderTitle} hint={t.f(e.finderHint, { year })} badge={badge(year)}>
+        {rows.length ? <MarketFinder rows={rows} year={year} /> : <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">{e.empty}</p>}
+      </Section>
+
+      <Section id="bench" title={e.benchTitle} hint={<>{t.f(e.benchHint, { year })} <Term id="cif" /></>} badge={badge(year)}>
+        <BenchmarkTable rows={benchRows} t={t} year={year} />
+      </Section>
+
+      <Section id="trend" title={e.trendTitle} hint={e.trendHint} badge={badge(trend.at(-1)?.year ?? year)}>
+        <div className="rounded-2xl border bg-card p-4 sm:p-5"><PriceTrendChart points={trend} /></div>
+      </Section>
+
+      {monthly.length > 0 && (
+        <Section id="monthly" title={e.monthlyTitle} hint={e.monthlyHint} badge={badge(lastMonth ? `${lastMonth.slice(0, 4)}-${lastMonth.slice(4)}` : year)}>
+          <div className="rounded-2xl border bg-card p-4 sm:p-5"><MonthlyBars points={monthly} /></div>
+        </Section>
+      )}
+
+      {children.length > 0 && (
+        <section aria-labelledby="sub" className="space-y-3">
+          <h2 id="sub" className="font-display text-xl font-semibold tracking-tight">{e.subcodesTitle}</h2>
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {children.map((c) => (
+              <li key={c.code}>
+                <Link href={`/export/${c.code}`} className="flex items-start gap-3 rounded-xl border bg-card p-3 text-sm hover:bg-accent/40">
+                  <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs tabular-nums">{c.code}</span>
+                  <span className="line-clamp-2">{c.description}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export default function Page(props: Props) {
+  return (
+    <Suspense fallback={<DetailSkeleton />}>
+      <ExportProduct {...props} />
+    </Suspense>
+  );
+}

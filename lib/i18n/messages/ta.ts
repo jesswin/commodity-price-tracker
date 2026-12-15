@@ -1,3 +1,4 @@
+import { eximTa } from "./exim";
 import type { Messages } from "./en";
 
 const ta: Messages = {
@@ -8,7 +9,7 @@ const ta: Messages = {
     defaultTitle: "மண்டி விலை: இந்தியா முழுவதும் தினசரி சந்தை விலைகள்",
     description: "இந்தியாவின் ஒவ்வொரு மாநிலம், மாவட்டம் மற்றும் சந்தையிலும் ஒவ்வொரு விளைபொருளின் இன்றைய மொத்த APMC சந்தை விலைகள். தரவு AGMARKNET இலிருந்து.",
   },
-  nav: { dashboard: "முகப்பு", states: "மாநிலங்கள்", commodities: "விளைபொருட்கள்", markets: "சந்தைகள்", watchlist: "கண்காணிப்பு" },
+  nav: { dashboard: "முகப்பு", states: "மாநிலங்கள்", commodities: "பயிர்கள்", markets: "சந்தைகள்", export: "ஏற்றுமதி", watchlist: "கண்காணிப்பு" },
   header: {
     search: "சந்தை, பயிர் தேடுக…",
     searchTitle: "தேடுக",
@@ -314,6 +315,7 @@ const ta: Messages = {
     termsQ: "குறைந்த, அதிக மற்றும் மாடல் விலை என்றால் என்ன?",
     termsA: "குறைந்த மற்றும் அதிக விலைகள் அன்று சந்தையில் செலுத்தப்பட்ட மிகக் குறைந்த, மிக அதிக விலைகள். மாடல் விலை என்பது பெரும்பாலான விளைபொருள் விற்கப்பட்ட விலை. அனைத்தும் குவிண்டாலுக்கு (100 கிலோ) ₹ இல்.",
   },
+  exim: eximTa,
 };
 
 export default ta;
